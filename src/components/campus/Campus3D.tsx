@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { starPoints } from "@/campus/geometry";
 import { cellCenter, clusterOffset, ROOMS } from "@/campus/rooms";
-import { BLOCKS, BOUNDS, DOME, FLOORS, floorName, floorShort, type Poly } from "@/campus/shape";
+import { BLOCKS, BOUNDS, DOME, FLOORS, floorName, type Poly } from "@/campus/shape";
 import { colorOf } from "@/lib/colors";
 import type { Placement } from "@/lib/placements";
 
@@ -21,14 +21,12 @@ const TOPDOWN = { theta: 0, phi: THREE.MathUtils.degToRad(89.4) };
 const PAD = 24; // same padding as FloorPlan so the hand-off lines up
 const DOT_PX = 13;
 
-const C = {
-  plate: new THREE.Color("#111217"),
-  plateHi: new THREE.Color("#15171d"),
-  line: new THREE.Color("#30333c"),
-  mid: new THREE.Color("#6b7080"),
-  hi: new THREE.Color("#eceef2"),
-  grid: new THREE.Color("#1b1d23"),
-};
+/** Drawing colours from the page's theme tokens, read when the scene is built. */
+function themeColors() {
+  const css = getComputedStyle(document.documentElement);
+  const token = (name: string) => new THREE.Color(css.getPropertyValue(name).trim());
+  return { plate: token("--sunken"), plateHi: token("--surface"), line: token("--edge-2"), mid: token("--muted"), hi: token("--fg"), grid: token("--edge") };
+}
 
 const toWorld = (x: number, y: number) => new THREE.Vector2(x - BOUNDS.cx, y - BOUNDS.cy);
 
@@ -78,16 +76,9 @@ function dotTexture() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#0b0c0f";
-  g.beginPath();
-  g.arc(32, 32, 26, 0, Math.PI * 2);
-  g.fill();
-  g.lineWidth = 7;
-  g.strokeStyle = "#ffffff";
-  g.stroke();
   g.fillStyle = "#ffffff";
   g.beginPath();
-  g.arc(32, 32, 9, 0, Math.PI * 2);
+  g.arc(32, 32, 26, 0, Math.PI * 2);
   g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -146,6 +137,7 @@ export default function Campus3D({
 
   useEffect(() => {
     const el = host.current!;
+    const C = themeColors();
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(0x000000, 0);
@@ -253,10 +245,9 @@ export default function Campus3D({
           stem.userData.geo = stemGeo;
           if (labelsHost.current) {
             const el = document.createElement("div");
-            el.className = "absolute left-0 top-0 whitespace-nowrap rounded-full border bg-ink/85 px-2 py-0.5 font-mono text-[10.5px] leading-4 backdrop-blur-sm transition-opacity duration-300";
-            el.style.borderColor = colorOf(p.person);
-            el.style.color = colorOf(p.person);
-            el.textContent = `${p.person.isMe ? "you" : p.person.name} · ${p.loc!.code}`;
+            el.className = "absolute left-0 top-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-cap font-semibold text-on-fill";
+            el.style.background = colorOf(p.person);
+            el.textContent = `${p.person.isMe ? "You" : p.person.name} ${p.loc!.code}`;
             labelsHost.current.appendChild(el);
             labelEls.push({ el, anchor });
           }
@@ -487,17 +478,11 @@ export default function Campus3D({
       <div ref={labelsHost} className="pointer-events-none absolute inset-0 transition-opacity duration-500" />
       {hover && (
         <div
-          className="pointer-events-none absolute z-10 min-w-36 rounded-lg border border-line-2 bg-ink/90 px-3 py-2 backdrop-blur"
+          className="pointer-events-none absolute z-10 min-w-36 rounded-2xl bg-fg px-4 py-2.5 text-canvas"
           style={{ transform: `translate(${hover.x + 16}px, ${hover.y + 12}px)`, left: 0, top: 0 }}
         >
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="text-sm text-hi">{floorName(hover.floor)}</span>
-            <span className="font-mono text-[11px] text-mid">{floorShort(hover.floor)}</span>
-          </div>
-          <div className="mt-1 font-mono text-[11px] text-dim">
-            {hovered.length === 0 ? "nobody here now" : hovered.map((p) => (p.person.isMe ? "you" : p.person.name)).join(", ")}
-          </div>
-          <div className="mt-1.5 font-mono text-[10px] text-mid">click to open the floor</div>
+          <div className="font-semibold">{floorName(hover.floor)}</div>
+          <div className="text-sub">{hovered.length === 0 ? "Nobody here now" : hovered.map((p) => (p.person.isMe ? "You" : p.person.name)).join(", ")}</div>
         </div>
       )}
     </div>

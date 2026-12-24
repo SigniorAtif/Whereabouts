@@ -5,14 +5,15 @@ import { statusAt, weekTimeOf, type Status, type WeekTime } from "../timetable/s
 import type { Slot } from "../timetable/types";
 import { createLocalStore } from "./local";
 import { createSupabaseStore } from "./supabase";
-import type { Friend, Profile, Snapshot, Store } from "./types";
+import { clearSaved, readSaved, writeSaved } from "./saved";
+import { StoreError, type Friend, type Profile, type Snapshot, type Store } from "./types";
 
 let storeSingleton: Store | null = null;
 export function getStore(): Store {
   if (storeSingleton) return storeSingleton;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  storeSingleton = url && key ? createSupabaseStore(url, key) : createLocalStore();
+  storeSingleton = url && key && !process.env.NEXT_PUBLIC_DEMO ? createSupabaseStore(url, key) : createLocalStore();
   return storeSingleton;
 }
 
@@ -23,12 +24,15 @@ export interface Person extends Profile {
   hasTimetable: boolean;
 }
 
-type Phase = "loading" | "signed-out" | "ready";
+/** "failed" = nothing to show: the first load didn't work and no copy is saved. */
+type Phase = "loading" | "signed-out" | "ready" | "failed";
 
 interface AppCtx {
   store: Store;
   phase: Phase;
   data: Snapshot;
+  /** Showing the copy saved on this device because the last refresh failed. */
+  stale: boolean;
   people: Person[];
   /** Refetch everything. */
   reload: () => Promise<void>;
@@ -70,20 +74,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [scrub, setScrub] = useState<WeekTime | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
   const now = useClock();
+  const [stale, setStale] = useState(false);
   const loading = useRef<Promise<void> | null>(null);
 
   const reload = useCallback(async () => {
     if (loading.current) return loading.current;
     loading.current = (async () => {
+      const signedOut = () => {
+        clearSaved();
+        setData(EMPTY);
+        setStale(false);
+        setPhase("signed-out");
+      };
       try {
         const id = await store.session();
-        if (!id) {
-          setData(EMPTY);
-          setPhase("signed-out");
-          return;
-        }
-        setData(await store.load());
+        if (!id) return signedOut();
+        const next = await store.load();
+        setData(next);
+        setStale(false);
         setPhase("ready");
+        if (store.mode === "live") writeSaved(next);
+      } catch (e) {
+        if (e instanceof StoreError && e.code === "auth") signedOut();
+        else {
+          setStale(true);
+          setPhase((p) => (p === "loading" ? "failed" : p));
+        }
+        throw e;
       } finally {
         loading.current = null;
       }
@@ -92,15 +109,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [store]);
 
   useEffect(() => {
-    void reload();
-    const offAuth = store.onAuthChange(() => void reload());
-    const offRemote = store.onRemoteChange?.(() => void reload());
-    const onFocus = () => void reload();
-    window.addEventListener("focus", onFocus);
+    // Callers that await reload() see its error; background refreshes only mark
+    // the data stale.
+    const refresh = () => void reload().catch(() => undefined);
+    // Show the last copy at once, so opening from the home screen doesn't wait
+    // on campus wifi.
+    void Promise.resolve().then(() => {
+      const saved = store.mode === "live" ? readSaved() : null;
+      if (saved) {
+        setData(saved);
+        setPhase((p) => (p === "loading" ? "ready" : p));
+      }
+      refresh();
+    });
+    const offAuth = store.onAuthChange(refresh);
+    const offRemote = store.onRemoteChange?.(refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     return () => {
       offAuth();
       offRemote?.();
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
     };
   }, [store, reload]);
 
@@ -124,8 +154,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const statusOf = useCallback((p: Person): Status => (at ? statusAt(p.slots, at) : { kind: "unknown" }), [at]);
 
   const value = useMemo<AppCtx>(
-    () => ({ store, phase, data, people, reload, at, scrubbed: !!scrub, scrubTo: setScrub, statusOf, groupId, setGroupId, visible }),
-    [store, phase, data, people, reload, at, scrub, statusOf, groupId, visible],
+    () => ({ store, phase, data, stale, people, reload, at, scrubbed: !!scrub, scrubTo: setScrub, statusOf, groupId, setGroupId, visible }),
+    [store, phase, data, stale, people, reload, at, scrub, statusOf, groupId, visible],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

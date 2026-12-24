@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HandleForm } from "@/components/app/HandleForm";
 import { Wordmark } from "@/components/app/Shell";
-import { Handle } from "@/components/ui/Person";
+import { InstallAction } from "@/components/app/Install";
+import { ShareId } from "@/components/app/FriendsView";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { IconDownload } from "@/components/ui/icons";
 import { ImportPanel } from "@/components/timetable/ImportPanel";
 import { useApp } from "@/lib/store/context";
 
@@ -23,50 +26,62 @@ export default function Onboarding() {
   }, [phase, router]);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-10">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <Wordmark />
-      <div className="mt-8 flex gap-1.5" aria-label="Progress">
+      <ol className="mt-6 flex gap-2" aria-label="Setup steps">
         {STEPS.map((s, i) => (
-          <div key={s} className="flex-1">
-            <div className={`h-px ${step !== null && i <= step ? "bg-hi" : "bg-line-2"} transition-colors duration-500`} />
-            <div className={`mt-2 font-mono text-[10.5px] ${step === i ? "text-hi" : "text-mid"}`}>
-              {String(i + 1).padStart(2, "0")} {s}
-            </div>
-          </div>
+          <li key={s} aria-current={step === i ? "step" : undefined} className={`flex-1 text-sub font-semibold ${step === i ? "" : "text-muted"}`}>
+            <span className={`mb-2 block h-1.5 rounded-full transition-colors duration-300 ${step !== null && i <= step ? "bg-fg" : "bg-sunken"}`} />
+            {s}
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="mt-10 flex-1">
+      <div className="mt-8 flex flex-1 flex-col">
+        {step === null && (
+          <div aria-hidden>
+            <p className="text-hero"><span className="skel" style={{ width: "13rem" }} /></p>
+            <p className="mt-1 mb-6"><span className="skel" style={{ width: "17rem" }} /></p>
+            <span className="skel block" style={{ height: "3.5rem", width: "100%", borderRadius: "1rem" }} />
+          </div>
+        )}
         {step === 0 && (
           <div className="rise">
-            <h1 className="text-[26px] leading-8 tracking-tight">Pick your name.</h1>
-            <p className="mt-2 mb-6 text-[14px] text-dim">Like a game ID: a name and a 4-character tag.</p>
+            <h1 className="text-hero font-extrabold tracking-[-0.03em]">Pick your name</h1>
+            <p className="mt-1 mb-6 text-muted">It works like a game ID: a name and a tag.</p>
             <HandleForm initial={data.me} submitLabel="Continue" onDone={() => setStep(1)} />
           </div>
         )}
         {step === 1 && (
-          <div className="rise">
-            <h1 className="text-[26px] leading-8 tracking-tight">Bring your timetable.</h1>
-            <p className="mt-2 mb-6 text-[14px] text-dim">Straight from Kaya, or from a screenshot.</p>
+          <div className="rise flex flex-col">
+            <h1 className="text-hero font-extrabold tracking-[-0.03em]">Bring your timetable</h1>
+            <p className="mt-1 mb-6 text-muted">Straight from Kaya, or from a screenshot.</p>
             <ImportPanel onSaved={() => setStep(2)} />
-            <button type="button" onClick={() => setStep(2)} className="mt-6 text-[13px] text-mid hover:text-hi">
+            <Button kind="bare" className="mt-2" onClick={() => setStep(2)}>
               Skip for now
-            </button>
+            </Button>
           </div>
         )}
         {step === 2 && data.me && (
-          <div className="rise">
-            <h1 className="text-[26px] leading-8 tracking-tight">Now your people.</h1>
-            <p className="mt-2 text-[14px] text-dim">Send friends your ID. Once they add you back, you see each other&apos;s week.</p>
-            <div className="mt-6 rounded-2xl border border-line bg-plate px-4 py-6 text-center">
-              <Handle name={data.me.name} tag={data.me.tag} className="text-[28px] tracking-tight" />
+          <div className="rise flex flex-1 flex-col">
+            <h1 className="text-hero font-extrabold tracking-[-0.03em]">Now your people</h1>
+            <p className="mt-1 mb-6 text-muted">Send friends your ID. Once they accept, you see each other&apos;s week.</p>
+            <ShareId />
+            <div className="mt-auto flex flex-col gap-2 pt-8">
+              <InstallAction>
+                {(install) => (
+                  <Button kind="quiet" className="min-h-14 md:hidden" onClick={install}>
+                    <IconDownload size={20} /> Add to home screen
+                  </Button>
+                )}
+              </InstallAction>
+              <Link href="/app/friends" className={buttonClass("quiet", "min-h-14")}>
+                Add a friend by ID
+              </Link>
+              <Link href="/app" className={buttonClass("primary", "min-h-14")}>
+                Open the app
+              </Link>
             </div>
-            <Link href="/app/friends" className="mt-6 block rounded-xl bg-hi py-3 text-center text-[14px] text-ink">
-              Add friends
-            </Link>
-            <Link href="/app" className="mt-3 block text-center text-[13px] text-mid hover:text-hi">
-              Go to the app
-            </Link>
           </div>
         )}
       </div>

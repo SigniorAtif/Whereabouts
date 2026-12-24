@@ -1,28 +1,35 @@
 import { locate } from "@/campus/rooms";
-import { floorShort } from "@/campus/shape";
+import { floorName } from "@/campus/shape";
 import type { Status } from "./timetable/status";
 import { fmtTime } from "./timetable/types";
 
-export function roomText(room: string | undefined) {
+/** Just the code: "A214", or "C8 A214" on another campus. */
+export function roomShort(room: string | undefined) {
   const loc = locate(room);
-  if (!loc) return room ?? "room n/a";
-  if (loc.campus && loc.campus !== "25") return `C${loc.campus} ${loc.code}`;
-  return `${loc.code} · ${floorShort(loc.floor)}`;
+  if (!loc) return room ?? "no room given";
+  return loc.campus && loc.campus !== "25" ? `C${loc.campus} ${loc.code}` : loc.code;
 }
 
+/** "A214, floor 2", for when you have to walk there. */
+export function roomText(room: string | undefined) {
+  const loc = locate(room);
+  return loc ? `${roomShort(room)}, ${loc.floor === 0 ? "ground floor" : floorName(loc.floor).toLowerCase()}` : roomShort(room);
+}
+
+/** One status as a headline plus a supporting line. */
 export function statusText(s: Status): { head: string; sub: string } {
   switch (s.kind) {
     case "class":
-      return { head: `In ${s.slot.course}`, sub: `${roomText(s.slot.room)} · till ${fmtTime(s.until)}` };
+      return { head: `${s.slot.course} in ${roomShort(s.slot.room)}`, sub: `Until ${fmtTime(s.until)}` };
     case "free":
-      return { head: `Free till ${fmtTime(s.until)}`, sub: `then ${s.next.course} · ${roomText(s.next.room)}` };
+      return { head: `Free until ${fmtTime(s.until)}`, sub: `Then ${s.next.course} in ${roomText(s.next.room)}` };
     case "before":
-      return { head: `First class ${fmtTime(s.next.start)}`, sub: `${s.next.course} · ${roomText(s.next.room)}` };
+      return { head: `First class at ${fmtTime(s.next.start)}`, sub: `${s.next.course} in ${roomText(s.next.room)}` };
     case "done":
-      return { head: "Done for today", sub: `last was ${s.last.course} till ${fmtTime(s.last.end)}` };
+      return { head: "Done for today", sub: `Last class ended at ${fmtTime(s.last.end)}` };
     case "off":
-      return { head: "No classes today", sub: "free all day" };
+      return { head: "No classes today", sub: "Free all day" };
     default:
-      return { head: "No timetable yet", sub: "hasn't imported one" };
+      return { head: "No timetable yet", sub: "Hasn't added one" };
   }
 }

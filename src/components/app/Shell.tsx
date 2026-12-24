@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
-import { Avatar } from "@/components/ui/Person";
+import { useEffect, useRef, type ReactNode } from "react";
+import { PersonSheet } from "@/components/app/PersonSheet";
+import { TimeControl } from "@/components/app/TimeControl";
+import { Button } from "@/components/ui/Button";
 import { IconFriends, IconMap, IconNow, IconWeek } from "@/components/ui/icons";
+import { Avatar } from "@/components/ui/Person";
 import { useApp } from "@/lib/store/context";
+import { UiProvider } from "@/lib/ui-context";
 
 const TABS = [
   { href: "/app", label: "Now", icon: IconNow },
@@ -16,16 +20,24 @@ const TABS = [
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`font-mono text-[13px] tracking-tight ${className}`}>
-      <span className="text-mid">where</span>
-      <span className="text-hi">abouts</span>
-      <span className="text-accent">?</span>
+    <span className={`text-title font-extrabold tracking-[-0.03em] ${className}`}>
+      whereabouts<span className="rounded-md bg-accent px-1 text-on-fill">?</span>
+    </span>
+  );
+}
+
+function Badge({ n }: { n: number }) {
+  if (n === 0) return null;
+  return (
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-cap font-bold text-canvas">
+      {n}
+      <span className="sr-only"> friend requests</span>
     </span>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { phase, data, store } = useApp();
+  const { phase, data, stale, reload } = useApp();
   const router = useRouter();
   const path = usePathname();
 
@@ -34,104 +46,153 @@ export function Shell({ children }: { children: ReactNode }) {
     else if (phase === "ready" && !data.me) router.replace("/onboarding");
   }, [phase, data.me, router]);
 
-  const ready = phase === "ready" && !!data.me;
   const pending = data.requests.filter((r) => r.direction === "in").length;
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
+  const title = TABS.find((t) => active(t.href))?.label ?? "You";
+  const timed = path === "/app" || path === "/app/map";
+  const retry = () => void reload().catch(() => undefined);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-line bg-ink/85 px-4 backdrop-blur-md">
-        <Link href="/app" aria-label="Home">
-          <Wordmark />
-        </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {TABS.map((t) => (
-            <Link
-              key={t.href}
-              href={t.href}
-              className={`relative rounded-lg px-3 py-1.5 text-[13px] transition-colors ${
-                active(t.href) ? "bg-plate-2 text-hi" : "text-mid hover:text-hi"
-              }`}
-            >
-              {t.label}
-              {t.href === "/app/friends" && pending > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-accent" />
-              )}
+    <UiProvider>
+      <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col">
+        <header className="pt-safe sticky top-0 z-30 bg-canvas">
+          <div className="flex h-16 items-center gap-2 px-4">
+            <h1 className="grid flex-1 text-hero font-extrabold tracking-[-0.03em] md:hidden">
+              {[...TABS.map((t) => t.label), "You"].map((t) => (
+                <span key={t} className="swap [grid-area:1/1]" data-on={t === title || undefined} aria-hidden={t !== title}>
+                  {t}
+                </span>
+              ))}
+            </h1>
+            <Link href="/app" aria-label="Whereabouts, home" className="hidden md:block">
+              <Wordmark />
             </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-3">
-          {store.mode === "demo" && (
-            <span className="rounded-full border border-line-2 px-2 py-0.5 font-mono text-[10px] text-mid uppercase">demo</span>
-          )}
-          {data.me && (
-            <Link href="/app/me" aria-label="You" className="rounded-full">
-              <Avatar person={{ ...data.me, isMe: true }} size={30} />
-            </Link>
-          )}
-        </div>
-      </header>
-
-      <main className="flex-1 px-4 pt-4 pb-28 md:pb-12">
-        {!ready && (
-          <div className="mt-24 flex flex-col items-center gap-3 text-mid">
-            <div className="h-px w-40 overflow-hidden bg-line">
-              <div className="h-px w-1/3 animate-[rise_1s_ease-in-out_infinite_alternate] bg-dim" />
+            <nav className="hidden flex-1 items-center gap-1 pl-6 md:flex" aria-label="Main">
+              {TABS.map((t) => (
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  aria-current={active(t.href) ? "page" : undefined}
+                  className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sub font-semibold transition-colors ${
+                    active(t.href) ? "bg-sunken" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {t.label}
+                  {t.href === "/app/friends" && <Badge n={pending} />}
+                </Link>
+              ))}
+            </nav>
+            <div className="swap swap-slide flex" data-on={timed || undefined}>
+              <TimeControl />
             </div>
-            <span className="font-mono text-[11px]">loading</span>
-          </div>
-        )}
-        {/* Always rendered so the route prerenders; shown once data is in. */}
-        <div className={ready ? "contents" : "hidden"}>{children}</div>
-      </main>
-
-      <nav
-        className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/90 backdrop-blur-md md:hidden"
-        aria-label="Main"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {TABS.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className={`relative flex flex-col items-center gap-1 py-2.5 text-[10.5px] transition-colors ${
-                active(href) ? "text-hi" : "text-mid"
-              }`}
-            >
-              <Icon />
-              {label}
-              {href === "/app/friends" && pending > 0 && (
-                <span className="absolute top-2 left-[calc(50%+8px)] size-1.5 rounded-full bg-accent" />
-              )}
-              {active(href) && <span className="absolute top-0 h-px w-8 bg-hi" />}
+            <Link href="/app/me" aria-label="You: timetable and account" className="relative z-10 -mr-1 grid size-12 place-items-center rounded-full">
+              {data.me ? <Avatar person={{ ...data.me, isMe: true }} size={40} /> : <span className="skel !rounded-full" style={{ width: 40, height: 40 }} />}
             </Link>
-          ))}
-        </div>
-      </nav>
-    </div>
+          </div>
+          {stale && phase === "ready" && (
+            <button type="button" onClick={retry} className="flex min-h-11 w-full items-center justify-between gap-3 bg-sunken px-4 text-left text-sub">
+              <span className="text-muted">Can&apos;t refresh. Showing the last saved copy.</span>
+              <b>Retry</b>
+            </button>
+          )}
+        </header>
+
+        <main className="flex-1 overflow-x-clip px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
+          {phase === "failed" ? (
+            <div className="mx-auto mt-[20vh] max-w-xs text-center">
+              <h2 className="text-title font-bold">Can&apos;t reach the server</h2>
+              <p className="mt-1 mb-5 text-sub text-muted">Check your connection, then try again.</p>
+              <Button onClick={retry}>Try again</Button>
+            </div>
+          ) : (
+            <div className="pages">{children}</div>
+          )}
+        </main>
+
+        <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-surface select-none md:hidden" aria-label="Main">
+          <div className="mx-auto grid max-w-md grid-cols-4">
+            {TABS.map(({ href, label, icon: Icon }) => {
+              const on = active(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex h-[4.25rem] flex-col items-center justify-center gap-0.5 text-cap font-semibold ${on ? "text-fg" : "text-muted"}`}
+                >
+                  <span className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors ${on ? "bg-accent text-on-fill" : ""}`}>
+                    <Icon />
+                    {href === "/app/friends" && (
+                      <span className="absolute -top-1 right-0">
+                        <Badge n={pending} />
+                      </span>
+                    )}
+                  </span>
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+      <PersonSheet />
+    </UiProvider>
   );
 }
 
-/** "All" plus your groups; filters Now, Week and Map together. */
-export function GroupChips() {
+/** "Everyone" plus your groups; filters Now, Week and Map together. The chips swipe
+ *  sideways and fade at the edges; `end` stays put on the right,
+ *  behind a line the chips fade into. */
+export function GroupChips({ end }: { end?: ReactNode }) {
   const { data, groupId, setGroupId } = useApp();
-  if (data.groups.length === 0) return null;
+  const row = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  useEffect(() => {
+    const el = row.current;
+    const chip = el?.querySelector<HTMLElement>("[data-current]");
+    if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2, behavior: placed.current ? "smooth" : "instant" });
+    placed.current = true;
+  }, [groupId]);
+  if (!data.me)
+    return (
+      <div className="flex gap-2" aria-hidden>
+        {["6.5rem", "5.5rem", "5rem"].map((w) => (
+          <span key={w} className="skel !rounded-full" style={{ width: w, height: "2.75rem" }} />
+        ))}
+      </div>
+    );
+  if (data.groups.length === 0 && !end) return null;
   const chip = (id: string | null, label: string) => (
     <button
       key={id ?? "all"}
       type="button"
+      aria-pressed={groupId === id}
+      data-current={groupId === id || undefined}
       onClick={() => setGroupId(id)}
-      className={`shrink-0 rounded-full border px-3 py-1 text-[12px] transition-colors ${
-        groupId === id ? "border-hi text-hi" : "border-line-2 text-mid hover:text-hi"
+      className={`min-h-11 max-w-48 shrink-0 truncate rounded-full px-4 text-sub font-semibold transition-colors ${
+        groupId === id ? "bg-fg text-canvas" : "bg-sunken text-muted hover:text-fg"
       }`}
     >
       {label}
     </button>
   );
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
-      {chip(null, "Everyone")}
-      {data.groups.map((g) => chip(g.id, g.name))}
+    <div className="flex items-center">
+      <div
+        ref={row}
+        role="group"
+        aria-label="Group"
+        className={`no-bar fade-x relative -ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain px-4 ${end ? "" : "-mr-4"}`}
+      >
+        {chip(null, "Everyone")}
+        {data.groups.map((g) => chip(g.id, g.name))}
+      </div>
+      {end && (
+        <>
+          <span className="mr-3 h-8 w-0.5 shrink-0 rounded-full bg-edge-2" aria-hidden />
+          {end}
+        </>
+      )}
     </div>
   );
 }

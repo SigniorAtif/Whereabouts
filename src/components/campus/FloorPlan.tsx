@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { polyPath, starPoints } from "@/campus/geometry";
 import { cellCenter, clusterOffset, ROOMS, roomCode } from "@/campus/rooms";
-import { BLOCKS, BOUNDS, DOME, floorShort } from "@/campus/shape";
+import { BLOCK_LABELS, BLOCKS, BOUNDS, DOME, floorShort, STAIRS, TOILETS } from "@/campus/shape";
 import { colorOf } from "@/lib/colors";
 import type { Placement } from "@/lib/placements";
 
@@ -12,9 +12,9 @@ const VB = { x: BOUNDS.x0 - PAD, y: BOUNDS.y0 - PAD, w: BOUNDS.w + PAD * 2, h: B
 const K_MIN = 0.85;
 const K_MAX = 9;
 /** Room codes appear once a room is about 36px wide on screen. */
-const DETAIL_PX_PER_UNIT = 0.85;
-const LABEL_PX = 9;
-const DOT_PX = 11;
+const DETAIL_PX_PER_UNIT = 0.75;
+const LABEL_PX = 11;
+const DOT_PX = 14;
 
 interface View {
   x: number;
@@ -23,18 +23,16 @@ interface View {
 }
 
 export interface FloorPlanProps {
-  /** Which floor's people to draw; "all" shows everyone with a floor badge. */
+  /** Which floor's people to draw. */
   floor: number | "all";
   placements: Placement[];
   /** Person id to fly to. */
   focusId?: string | null;
   onPick?: (p: Placement) => void;
   className?: string;
-  /** "top" pins the plan to the top edge, leaving free space below for overlays. */
-  align?: "center" | "top";
 }
 
-export default function FloorPlan({ floor, placements, focusId, onPick, className, align = "center" }: FloorPlanProps) {
+export default function FloorPlan({ floor, placements, focusId, onPick, className }: FloorPlanProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
   const dotsRef = useRef<SVGGElement>(null);
@@ -252,14 +250,18 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
       <svg
         ref={svgRef}
         viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`}
-        preserveAspectRatio={align === "top" ? "xMidYMin meet" : "xMidYMid meet"}
+        preserveAspectRatio="xMidYMid meet"
         className="h-full w-full touch-none select-none"
         role="img"
         aria-label={`Campus 25 plan${labelFloor === null ? "" : `, ${floorShort(labelFloor)}`}`}
       >
         <defs>
           <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-line)" strokeWidth="1" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--edge)" strokeWidth="1" />
+          </pattern>
+          <pattern id="steps" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" fill="var(--sunken)" />
+            <line x1="0" y1="0" x2="5" y2="0" stroke="var(--edge-2)" strokeWidth="1.4" />
           </pattern>
         </defs>
         <g ref={worldRef}>
@@ -268,8 +270,8 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
               <path
                 d={polyPath(b.outline) + " " + b.holes.map(polyPath).join(" ")}
                 fillRule="evenodd"
-                fill="var(--color-plate-2)"
-                stroke="var(--color-line-2)"
+                fill="var(--sunken)"
+                stroke="var(--edge-2)"
                 strokeWidth={1.2}
                 vectorEffect="non-scaling-stroke"
               />
@@ -281,10 +283,28 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
           <path
             d={polyPath(starPoints(DOME.cx, DOME.cy, DOME.r, DOME.points))}
             fill="none"
-            stroke="var(--color-line-2)"
+            stroke="var(--edge-2)"
             vectorEffect="non-scaling-stroke"
           />
-          <circle cx={DOME.cx} cy={DOME.cy} r={DOME.r * 0.28} fill="none" stroke="var(--color-line)" vectorEffect="non-scaling-stroke" />
+          <circle cx={DOME.cx} cy={DOME.cy} r={DOME.r * 0.28} fill="none" stroke="var(--edge)" vectorEffect="non-scaling-stroke" />
+          {BLOCK_LABELS.map(({ text, at: [x, y] }) => (
+            <text key={text} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={40} fontWeight={800} fill="var(--edge-2)">
+              {text}
+            </text>
+          ))}
+          {STAIRS.map((s, i) => (
+            <path key={i} d={polyPath(s)} fill="url(#steps)" stroke="var(--edge-2)" vectorEffect="non-scaling-stroke" />
+          ))}
+          {TOILETS.map((t) => (
+            <g key={`${t.x}`}>
+              <rect x={t.x} y={t.y} width={t.w} height={t.h} fill="var(--edge)" stroke="var(--edge-2)" vectorEffect="non-scaling-stroke" />
+              {detail && (
+                <text x={t.x + t.w / 2} y={t.y + t.h / 2} textAnchor="middle" dominantBaseline="central" style={{ fontSize: "var(--fs)" }} fill="var(--muted)">
+                  {t.label}
+                </text>
+              )}
+            </g>
+          ))}
           {ROOMS.map((r) => {
             const key = r.wing + r.n;
             const c = occupied.get(key);
@@ -296,9 +316,9 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
                   width={r.w}
                   height={r.h}
                   rx={1.5}
-                  fill={c ? c : "transparent"}
-                  fillOpacity={c ? 0.14 : 0}
-                  stroke={c ? c : "var(--color-line-2)"}
+                  fill={c ? c : "var(--surface)"}
+                  fillOpacity={c ? 0.45 : 1}
+                  stroke={c ? c : "var(--edge-2)"}
                   strokeOpacity={c ? 0.9 : 1}
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
@@ -309,8 +329,8 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
                     y={r.y + 2.5}
                     dominantBaseline="hanging"
                     style={{ fontSize: "var(--fs)" }}
-                    className="font-mono"
-                    fill={c ? c : "var(--color-mid)"}
+                   
+                    fill={c ? "var(--fg)" : "var(--muted)"}
                   >
                     {labelFloor === null ? `${r.wing}·${r.n}` : roomCode(r, labelFloor)}
                   </text>
@@ -318,15 +338,6 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
               </g>
             );
           })}
-          <text x={150} y={60} fontSize={11} className="font-mono" fill="var(--color-mid)" letterSpacing={2}>
-            A WING
-          </text>
-          <text x={600} y={190} fontSize={11} className="font-mono" fill="var(--color-mid)" letterSpacing={2}>
-            B WING
-          </text>
-          <text x={330} y={698} fontSize={8} className="font-mono" fill="var(--color-mid)" letterSpacing={1.5}>
-            LIBRARY
-          </text>
         </g>
         <g ref={dotsRef}>
           {dots.map(({ p, x, y }) => {
@@ -348,15 +359,11 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
                     style={{ transformBox: "fill-box", transformOrigin: "center", animation: "ping-soft 2.2s ease-out infinite" }}
                   />
                 )}
-                <circle r={7.5} fill="var(--color-ink)" stroke={color} strokeWidth={1.5} />
-                <text textAnchor="middle" dy="3" fontSize={8} fontWeight={600} fill={color}>
+                <circle r={11} fill="transparent" />
+                <circle r={7.5} fill={color} stroke="var(--surface)" strokeWidth={1.2} />
+                <text textAnchor="middle" dy="3" fontSize={8} fontWeight={700} fill="var(--color-on-fill)">
                   {p.person.name.slice(0, 1).toUpperCase()}
                 </text>
-                {floor === "all" && (
-                  <text x={10} dy="3" fontSize={7} className="font-mono" fill={color}>
-                    {floorShort(p.loc!.floor)}
-                  </text>
-                )}
               </g>
             );
           })}
@@ -365,9 +372,9 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
       <button
         type="button"
         onClick={reset}
-        className="absolute right-3 bottom-3 rounded-full border border-line-2 bg-ink/80 px-3 py-1.5 font-mono text-[11px] text-dim backdrop-blur hover:text-hi"
+        className="absolute right-2 bottom-2 min-h-11 rounded-full bg-sunken px-4 text-sub font-semibold"
       >
-        fit
+        Fit
       </button>
     </div>
   );

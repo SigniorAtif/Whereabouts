@@ -1,50 +1,60 @@
 "use client";
 
 import { useState } from "react";
-import { IconCopy, IconShare } from "@/components/ui/icons";
-import { Avatar, Handle } from "@/components/ui/Person";
+import { Button, ErrorText, inputClass } from "@/components/ui/Button";
+import { IconCheck, IconClose, IconCopy, IconPlus, IconShare } from "@/components/ui/icons";
+import { Avatar, Handle, PersonRow, SectionTitle } from "@/components/ui/Person";
+import { Sheet } from "@/components/ui/Sheet";
+import { Fill, Reveal, SkeletonRows } from "@/components/ui/Skeleton";
 import { formatHandle, parseHandle } from "@/lib/handle";
 import { statusText } from "@/lib/status-text";
 import { useApp } from "@/lib/store/context";
 import type { Group } from "@/lib/store/types";
+import { useUi } from "@/lib/ui-context";
+import { useAction } from "@/lib/use-action";
 
-function MyId() {
+export function ShareId() {
   const { data } = useApp();
   const [copied, setCopied] = useState(false);
-  if (!data.me) return null;
-  const handle = formatHandle(data.me);
+  const me = data.me;
+  const copy = async (text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
   const share = async () => {
-    const text = `Add me on Whereabouts: ${handle}`;
+    if (!me) return;
+    const text = `Add me on Whereabouts: ${formatHandle(me)}`;
     if (navigator.share) await navigator.share({ text, url: window.location.origin }).catch(() => undefined);
-    else {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    }
+    else await copy(`${text} ${window.location.origin}`);
   };
   return (
-    <section className="rounded-2xl border border-line bg-plate p-4">
-      <div className="text-[12px] text-mid">Your ID</div>
-      <div className="mt-1 flex items-center justify-between gap-3">
-        <Handle name={data.me.name} tag={data.me.tag} className="truncate text-[24px] tracking-tight" />
-        <div className="flex gap-1.5">
-          <button
-            type="button"
-            aria-label="Copy ID"
-            onClick={async () => {
-              await navigator.clipboard.writeText(handle);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1600);
-            }}
-            className="grid size-9 place-items-center rounded-xl border border-line-2 text-dim hover:text-hi"
-          >
-            <IconCopy />
-          </button>
-          <button type="button" aria-label="Share ID" onClick={share} className="grid size-9 place-items-center rounded-xl border border-line-2 text-dim hover:text-hi">
-            <IconShare />
-          </button>
-        </div>
+    <section className="rounded-3xl bg-accent p-5 text-on-fill">
+      <h2 className="text-sub font-semibold">Your ID</h2>
+      <p className="text-hero font-extrabold tracking-[-0.02em] break-words">
+        <Fill ready={!!me} w="12rem">
+          {me && (
+            <>
+              {me.name}
+              <span className="font-semibold opacity-70">#{me.tag}</span>
+            </>
+          )}
+        </Fill>
+      </p>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={share} disabled={!me} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-on-fill font-semibold text-[#fcfdfc] active:scale-[0.98]">
+          <IconShare size={20} /> Share
+        </button>
+        <button
+          type="button"
+          onClick={() => me && copy(formatHandle(me))}
+          disabled={!me}
+          aria-live="polite"
+          className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-on-fill/12 font-semibold active:scale-[0.98]"
+        >
+          {copied ? <IconCheck size={20} /> : <IconCopy size={20} />} {copied ? "Copied" : "Copy"}
+        </button>
       </div>
-      <div className="mt-1 h-4 font-mono text-[11px] text-free">{copied ? "copied" : ""}</div>
     </section>
   );
 }
@@ -52,34 +62,32 @@ function MyId() {
 function AddFriend() {
   const { store, reload } = useApp();
   const [value, setValue] = useState("");
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const parsed = parseHandle(value);
+  const [sent, setSent] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
   return (
     <form
       className="flex flex-col gap-2"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!parsed) return setMsg({ ok: false, text: "IDs look like Name#TAG, e.g. Java Guru#OOPJ." });
-        setBusy(true);
-        setMsg(null);
-        try {
+        setSent(null);
+        void run(async () => {
+          const parsed = parseHandle(value);
+          if (!parsed) throw new Error("IDs look like Name#TAG, for example Java Guru#OOPJ.");
           const r = await store.sendRequest(parsed.name, parsed.tag);
-          setMsg({
-            ok: true,
-            text: r === "accepted" ? `You and ${parsed.name} are now friends.` : r === "already-friends" ? "Already friends." : `Request sent to ${formatHandle(parsed)}.`,
-          });
+          setSent(
+            r === "accepted"
+              ? `You and ${parsed.name} are now friends.`
+              : r === "already-friends"
+                ? `You and ${parsed.name} are already friends.`
+                : `Request sent to ${formatHandle(parsed)}.`,
+          );
           setValue("");
           await reload();
-        } catch (err) {
-          setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not send." });
-        } finally {
-          setBusy(false);
-        }
+        });
       }}
     >
-      <label htmlFor="add" className="text-[12px] text-mid">
-        Add a friend by ID
+      <label htmlFor="add" className="text-body font-bold">
+        Add a friend
       </label>
       <div className="flex gap-2">
         <input
@@ -87,120 +95,123 @@ function AddFriend() {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Name#TAG"
-          autoCapitalize="off"
+          autoCapitalize="words"
+          autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-xl border border-line-2 bg-ink px-3.5 py-2.5 font-mono text-[14px] outline-none placeholder:text-mid focus:border-dim"
+          enterKeyHint="send"
+          className={`${inputClass} min-w-0 flex-1`}
         />
-        <button type="submit" disabled={busy || !value.trim()} className="rounded-xl bg-hi px-4 text-[13px] text-ink disabled:opacity-40">
-          Add
-        </button>
+        <Button type="submit" disabled={busy || !value.trim()}>
+          {busy ? "Adding…" : "Add"}
+        </Button>
       </div>
-      {msg && <div className={`text-[12.5px] ${msg.ok ? "text-free" : "text-[#ff8fa3]"}`}>{msg.text}</div>}
+      <ErrorText>{error}</ErrorText>
+      {sent && (
+        <p role="status" className="rounded-2xl bg-free-soft px-4 py-3 text-sub text-free-fg">
+          {sent}
+        </p>
+      )}
     </form>
   );
 }
 
-function Requests() {
+function Requests({ direction }: { direction: "in" | "out" }) {
   const { data, store, reload } = useApp();
-  if (data.requests.length === 0) return null;
+  const { busy, error, run } = useAction();
+  const list = data.requests.filter((r) => r.direction === direction);
+  if (list.length === 0) return null;
+  const act = (fn: () => Promise<void>) =>
+    void run(async () => {
+      await fn();
+      await reload();
+    });
   return (
     <section>
-      <h2 className="mb-1 px-1 text-[12px] text-mid">Requests</h2>
-      <div className="divide-y divide-line rounded-2xl border border-line">
-        {data.requests.map((r) => (
-          <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-            <Avatar person={r.other} size={32} />
-            <div className="min-w-0 flex-1">
-              <Handle name={r.other.name} tag={r.other.tag} className="truncate text-[14px]" />
-              <div className="text-[11.5px] text-mid">{r.direction === "in" ? "wants to add you" : "waiting for them"}</div>
-            </div>
-            {r.direction === "in" ? (
-              <div className="flex gap-1.5">
-                <button type="button" onClick={async () => (await store.respond(r.id, true), reload())} className="rounded-lg bg-hi px-3 py-1.5 text-[12px] text-ink">
+      <SectionTitle>{direction === "in" ? "Wants to add you" : "Waiting for them"}</SectionTitle>
+      {list.map((r) => (
+        <PersonRow
+          key={r.id}
+          person={r.other}
+          title={r.other.name}
+          sub={`#${r.other.tag}`}
+          end={
+            direction === "in" ? (
+              <span className="flex gap-1.5">
+                <Button kind="quiet" className="size-11 min-h-11 px-0" aria-label={`Decline ${r.other.name}`} disabled={busy} onClick={() => act(() => store.respond(r.id, false))}>
+                  <IconClose size={20} />
+                </Button>
+                <Button className="min-h-11 px-3.5 text-sub" disabled={busy} onClick={() => act(() => store.respond(r.id, true))}>
                   Accept
-                </button>
-                <button type="button" onClick={async () => (await store.respond(r.id, false), reload())} className="rounded-lg border border-line-2 px-3 py-1.5 text-[12px] text-dim">
-                  Decline
-                </button>
-              </div>
+                </Button>
+              </span>
             ) : (
-              <button type="button" onClick={async () => (await store.cancelRequest(r.id), reload())} className="text-[12px] text-mid hover:text-hi">
+              <Button kind="quiet" className="min-h-11 px-4 text-sub" disabled={busy} onClick={() => act(() => store.cancelRequest(r.id))}>
                 Cancel
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+              </Button>
+            )
+          }
+        />
+      ))}
+      <ErrorText>{error}</ErrorText>
     </section>
   );
 }
 
-function GroupEditor({ group, onDone }: { group?: Group; onDone: () => void }) {
+function GroupEditor({ group, onDone }: { group: Group | null; onDone: () => void }) {
   const { data, store, reload } = useApp();
   const [name, setName] = useState(group?.name ?? "");
   const [ids, setIds] = useState<Set<string>>(new Set(group?.memberIds ?? []));
-  const toggle = (id: string) =>
-    setIds((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
+  const { busy, error, run } = useAction();
+  const finish = (fn: () => Promise<unknown>) =>
+    void run(async () => {
+      await fn();
+      await reload();
+      onDone();
     });
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line-2 p-3.5">
-      <input
-        autoFocus
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Group name, e.g. CS42 lot"
-        maxLength={40}
-        className="rounded-xl border border-line-2 bg-ink px-3.5 py-2.5 text-[14px] outline-none placeholder:text-mid focus:border-dim"
-      />
-      <div className="flex flex-wrap gap-1.5">
-        {data.friends.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => toggle(f.id)}
-            aria-pressed={ids.has(f.id)}
-            className={`flex items-center gap-1.5 rounded-full border py-1 pr-3 pl-1 text-[12px] ${ids.has(f.id) ? "border-hi text-hi" : "border-line-2 text-mid"}`}
-          >
-            <Avatar person={f} size={20} />
-            {f.name}
-          </button>
-        ))}
+    <div className="flex flex-col gap-4">
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, like CS42 lot" aria-label="Group name" maxLength={40} className={inputClass} />
+      <div>
+        {data.friends.map((f) => {
+          const on = ids.has(f.id);
+          return (
+            <button
+              key={f.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              onClick={() =>
+                setIds((s) => {
+                  const n = new Set(s);
+                  if (on) n.delete(f.id);
+                  else n.add(f.id);
+                  return n;
+                })
+              }
+              className="flex min-h-14 w-full items-center gap-3 text-left"
+            >
+              <Avatar person={f} size={40} />
+              <span className="flex-1 truncate font-semibold">{f.name}</span>
+              <span className={`grid size-7 place-items-center rounded-full ${on ? "bg-fg text-canvas" : "border-2 border-edge-2"}`}>{on && <IconCheck size={18} />}</span>
+            </button>
+          );
+        })}
       </div>
+      <ErrorText>{error}</ErrorText>
       <div className="flex gap-2">
-        <button
-          type="button"
-          disabled={!name.trim()}
-          onClick={async () => {
-            if (group) await store.updateGroup(group.id, { name, memberIds: [...ids] });
-            else await store.createGroup(name, [...ids]);
-            await reload();
-            onDone();
-          }}
-          className="flex-1 rounded-xl bg-hi py-2.5 text-[13px] text-ink disabled:opacity-40"
-        >
-          {group ? "Save" : "Create group"}
-        </button>
         {group && (
-          <button
-            type="button"
-            onClick={async () => {
-              await store.deleteGroup(group.id);
-              await reload();
-              onDone();
-            }}
-            className="rounded-xl border border-line-2 px-3 text-[13px] text-[#ff8fa3]"
-          >
+          <Button kind="danger" disabled={busy} onClick={() => finish(() => store.deleteGroup(group.id))}>
             Delete
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onDone} className="rounded-xl border border-line-2 px-3 text-[13px] text-dim">
-          Cancel
-        </button>
+        <Button
+          className="flex-1"
+          disabled={busy || !name.trim()}
+          onClick={() => finish(() => (group ? store.updateGroup(group.id, { name, memberIds: [...ids] }) : store.createGroup(name, [...ids])))}
+        >
+          {busy ? "Saving…" : group ? "Save" : "Create group"}
+        </Button>
       </div>
     </div>
   );
@@ -208,83 +219,66 @@ function GroupEditor({ group, onDone }: { group?: Group; onDone: () => void }) {
 
 function Groups() {
   const { data } = useApp();
-  const [editing, setEditing] = useState<string | "new" | null>(null);
-  const names = new Map(data.friends.map((f) => [f.id, f.name]));
+  const [open, setOpen] = useState(false);
+  // Kept after closing so the sheet doesn't empty while it slides away.
+  const [editing, setEditing] = useState<{ group: Group | null; key: number }>({ group: null, key: 0 });
+  if (data.friends.length === 0) return null;
+  const edit = (group: Group | null) => {
+    setEditing((e) => ({ group, key: e.key + 1 }));
+    setOpen(true);
+  };
   return (
     <section>
-      <div className="mb-1 flex items-baseline justify-between px-1">
-        <h2 className="text-[12px] text-mid">Groups</h2>
-        {editing === null && data.friends.length > 0 && (
-          <button type="button" onClick={() => setEditing("new")} className="text-[12px] text-hi">
-            New group
+      <SectionTitle
+        end={
+          <Button kind="quiet" className="min-h-11 px-4 text-sub" onClick={() => edit(null)}>
+            <IconPlus size={18} /> New
+          </Button>
+        }
+      >
+        Groups
+      </SectionTitle>
+      {data.groups.length === 0 && <p className="text-sub text-muted">Make one to see only those people on Now, Week and Map.</p>}
+      {data.groups.map((g) => {
+        const members = g.memberIds.flatMap((id) => data.friends.find((f) => f.id === id) ?? []);
+        return (
+          <button key={g.id} type="button" onClick={() => edit(g)} className="flex min-h-16 w-full items-center gap-3 text-left">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{g.name}</span>
+              <span className="block truncate text-sub text-muted">{members.map((m) => m.name).join(", ") || "Nobody yet"}</span>
+            </span>
+            <span className="flex -space-x-2">
+              {members.slice(0, 4).map((m) => (
+                <span key={m.id} className="rounded-full border-2 border-canvas">
+                  <Avatar person={m} size={28} />
+                </span>
+              ))}
+            </span>
           </button>
-        )}
-      </div>
-      <div className="flex flex-col gap-2">
-        {editing === "new" && <GroupEditor onDone={() => setEditing(null)} />}
-        {data.groups.map((g) =>
-          editing === g.id ? (
-            <GroupEditor key={g.id} group={g} onDone={() => setEditing(null)} />
-          ) : (
-            <button key={g.id} type="button" onClick={() => setEditing(g.id)} className="rounded-2xl border border-line px-3.5 py-3 text-left hover:bg-plate">
-              <div className="text-[14px]">{g.name}</div>
-              <div className="mt-0.5 truncate text-[12px] text-mid">
-                {g.memberIds.map((id) => names.get(id)).filter(Boolean).join(", ") || "no one yet"}
-              </div>
-            </button>
-          ),
-        )}
-        {data.groups.length === 0 && editing === null && (
-          <p className="px-1 text-[12.5px] text-mid">Groups filter Now, Week and Map to just those friends.</p>
-        )}
-      </div>
+        );
+      })}
+      <Sheet open={open} onClose={() => setOpen(false)} title={editing.group ? "Edit group" : "New group"}>
+        {editing.key > 0 && <GroupEditor key={editing.key} group={editing.group} onDone={() => setOpen(false)} />}
+      </Sheet>
     </section>
   );
 }
 
 function FriendList() {
-  const { people, statusOf, store, reload } = useApp();
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const { people, statusOf, data } = useApp();
+  const { openPerson } = useUi();
   const friends = people.filter((p) => !p.isMe);
-  if (friends.length === 0) return null;
+  if (data.me && friends.length === 0) return null;
   return (
     <section>
-      <h2 className="mb-1 px-1 text-[12px] text-mid">
-        Friends <span className="font-mono">{friends.length}</span>
-      </h2>
-      <div className="divide-y divide-line rounded-2xl border border-line">
+      <SectionTitle>
+        Friends {friends.length > 0 && <span className="font-normal text-muted">{friends.length}</span>}
+      </SectionTitle>
+      <Reveal ready={!!data.me} skeleton={<SkeletonRows n={5} />}>
         {friends.map((p) => (
-          <div key={p.id} className="flex items-center gap-3 px-3 py-2.5">
-            <Avatar person={p} size={32} />
-            <div className="min-w-0 flex-1">
-              <Handle name={p.name} tag={p.tag} className="truncate text-[14px]" />
-              <div className="truncate font-mono text-[11px] text-mid">{statusText(statusOf(p)).head}</div>
-            </div>
-            {confirm === p.id ? (
-              <div className="flex gap-2 text-[12px]">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await store.removeFriend(p.id);
-                    setConfirm(null);
-                    await reload();
-                  }}
-                  className="text-[#ff8fa3]"
-                >
-                  Remove
-                </button>
-                <button type="button" onClick={() => setConfirm(null)} className="text-mid">
-                  Keep
-                </button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => setConfirm(p.id)} aria-label={`Remove ${p.name}`} className="px-1 text-mid hover:text-hi">
-                ···
-              </button>
-            )}
-          </div>
+          <PersonRow key={p.id} person={p} title={<Handle name={p.name} tag={p.tag} />} sub={statusText(statusOf(p)).head} onClick={() => openPerson(p.id)} />
         ))}
-      </div>
+      </Reveal>
     </section>
   );
 }
@@ -292,11 +286,12 @@ function FriendList() {
 export default function FriendsView() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
-      <MyId />
+      <Requests direction="in" />
       <AddFriend />
-      <Requests />
-      <Groups />
+      <ShareId />
+      <Requests direction="out" />
       <FriendList />
+      <Groups />
     </div>
   );
 }

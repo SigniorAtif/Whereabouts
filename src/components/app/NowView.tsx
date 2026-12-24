@@ -2,143 +2,215 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { InstallCard } from "@/components/app/Install";
 import { GroupChips } from "@/components/app/Shell";
-import { Avatar, Handle } from "@/components/ui/Person";
-import { Scrubber } from "@/components/ui/Scrubber";
-import { colorOf } from "@/lib/colors";
+import { buttonClass } from "@/components/ui/Button";
+import { IconChevron } from "@/components/ui/icons";
+import { Handle, PersonRow, SectionTitle } from "@/components/ui/Person";
+import { Fill, Reveal, SkeletonRows } from "@/components/ui/Skeleton";
 import { usePlacements, type Placement } from "@/lib/placements";
-import { statusText } from "@/lib/status-text";
+import { roomShort, roomText } from "@/lib/status-text";
 import { useApp } from "@/lib/store/context";
-import { fmtDuration, freeTogether } from "@/lib/timetable/status";
+import { fmtDuration, freeTogether, type Status } from "@/lib/timetable/status";
 import { fmtTime } from "@/lib/timetable/types";
+import { useUi } from "@/lib/ui-context";
 
-function Row({ pl }: { pl: Placement }) {
-  const { head, sub } = statusText(pl.status);
-  const inClass = pl.status.kind === "class";
-  const body = (
-    <>
-      <Avatar person={pl.person} size={36} ring={pl.person.isMe} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <Handle name={pl.person.isMe ? "You" : pl.person.name} tag={pl.person.tag} className="truncate text-[15px]" />
-          <span className="shrink-0 text-[12px]" style={{ color: inClass ? colorOf(pl.person) : undefined }}>
-            {head}
-          </span>
-        </div>
-        <div className="mt-0.5 truncate font-mono text-[11.5px] text-mid">{sub}</div>
-      </div>
-    </>
-  );
-  const cls = "flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors";
-  return pl.loc?.onMap ? (
-    <Link href={`/app/map#${pl.person.id}`} className={`${cls} hover:bg-plate-2`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
+/** What a friend's row says: one line, and how long it stays true. */
+function rowText(s: Status, t: number): { sub: string; end: string | null } {
+  switch (s.kind) {
+    case "free":
+      return { sub: `Then ${s.next.course} in ${roomShort(s.next.room)}`, end: fmtDuration(s.until - t) };
+    case "class":
+      return { sub: `${s.slot.course} in ${roomText(s.slot.room)}`, end: `till ${fmtTime(s.until)}` };
+    case "before":
+      return { sub: `${s.next.course} in ${roomShort(s.next.room)}`, end: `from ${fmtTime(s.next.start)}` };
+    case "done":
+      return { sub: `Done since ${fmtTime(s.last.end)}`, end: null };
+    case "off":
+      return { sub: "No classes today", end: null };
+    default:
+      return { sub: "Hasn't added a timetable", end: null };
+  }
 }
 
-function Section({ title, items, hint }: { title: string; items: Placement[]; hint?: string }) {
+function Section({ title, items, t }: { title: string; items: Placement[]; t: number }) {
+  const { openPerson } = useUi();
   if (items.length === 0) return null;
   return (
-    <section className="rise">
-      <h2 className="mb-1 flex items-baseline gap-2 px-2 text-[12px] text-mid">
-        {title}
-        <span className="font-mono text-[11px]">{items.length}</span>
-        {hint && <span className="ml-auto font-mono text-[10.5px]">{hint}</span>}
-      </h2>
-      <div className="flex flex-col gap-0.5">
-        {items.map((pl) => (
-          <Row key={pl.person.id} pl={pl} />
-        ))}
-      </div>
+    <section>
+      <SectionTitle>
+        {title} <span className="font-normal text-muted">{items.length}</span>
+      </SectionTitle>
+      {items.map(({ person, status }) => {
+        const { sub, end } = rowText(status, t);
+        return (
+          <PersonRow
+            key={person.id}
+            person={person}
+            sub={sub}
+            onClick={() => openPerson(person.id)}
+            end={
+              end && (
+                <span
+                  className={`shrink-0 text-sub font-semibold ${status.kind === "free" ? "rounded-full bg-free-soft px-3 py-1 text-free-fg" : "text-muted"}`}
+                >
+                  {end}
+                </span>
+              )
+            }
+          />
+        );
+      })}
     </section>
   );
 }
 
+/** You, in one glance. Green when you're free, dark while you're in class. */
+function Hero({ status, t, onOpen }: { status: Status | null; t: number; onOpen: () => void }) {
+  let label = "You";
+  let head = "";
+  let sub = "";
+  let tone = "bg-surface border border-edge";
+  let progress: number | null = null;
+  switch (status?.kind) {
+    case "class":
+      label = `In class, ${fmtDuration(status.until - t)} left`;
+      head = `${status.slot.course} in ${roomShort(status.slot.room)}`;
+      sub = status.next ? `Then ${status.next.course} at ${fmtTime(status.next.start)} in ${roomShort(status.next.room)}` : `Last class, done at ${fmtTime(status.until)}`;
+      tone = "bg-fg text-canvas";
+      progress = (t - status.slot.start) / (status.until - status.slot.start);
+      break;
+    case "free":
+      label = `You're free for ${fmtDuration(status.until - t)}`;
+      head = `Until ${fmtTime(status.until)}`;
+      sub = `Then ${status.next.course} in ${roomText(status.next.room)}`;
+      tone = "bg-free text-on-fill";
+      progress = (t - status.since) / (status.until - status.since);
+      break;
+    case "before":
+      label = `First class at ${fmtTime(status.next.start)}`;
+      head = `${status.next.course} in ${roomShort(status.next.room)}`;
+      sub = `Starts in ${fmtDuration(status.next.start - t)}`;
+      break;
+    case "done":
+      label = "You're free";
+      head = "Done for today";
+      sub = `Last class ended at ${fmtTime(status.last.end)}`;
+      tone = "bg-free text-on-fill";
+      break;
+    case "off":
+      label = "You're free";
+      head = "No classes today";
+      sub = "Nothing on your timetable";
+      tone = "bg-free text-on-fill";
+      break;
+  }
+  const ready = !!status;
+  return (
+    <button type="button" onClick={onOpen} disabled={!ready} className={`block w-full rounded-3xl p-5 text-left transition-[transform,background-color,color] duration-300 active:scale-[0.99] ${tone}`}>
+      <span className="block text-sub font-semibold">
+        <Fill ready={ready} w="9rem">{label}</Fill>
+      </span>
+      <span className="mt-1 block text-hero font-extrabold tracking-[-0.02em]">
+        <Fill ready={ready} w="13rem">{head}</Fill>
+      </span>
+      <span className="mt-1 block text-sub">
+        <Fill ready={ready} w="11rem">{sub}</Fill>
+      </span>
+      {progress !== null && (
+        <span className="mt-4 block h-1.5 overflow-hidden rounded-full bg-current/20">
+          <span className="block h-full origin-left rounded-full bg-current" style={{ transform: `scaleX(${progress})` }} />
+        </span>
+      )}
+    </button>
+  );
+}
+
 export default function NowView() {
-  const { at, data, visible } = useApp();
+  const { at, data, visible, groupId } = useApp();
+  const { openPerson, setWeekMode } = useUi();
   const placements = usePlacements();
   const me = placements.find((p) => p.person.isMe);
   const friends = placements.filter((p) => !p.person.isMe);
+  const ready = !!me && !!at;
 
-  const free = friends.filter((p) => p.status.kind === "free");
-  const inClass = friends.filter((p) => p.status.kind === "class");
-  const away = friends.filter((p) => !["free", "class"].includes(p.status.kind));
+  const of = (...kinds: Status["kind"][]) => friends.filter((p) => kinds.includes(p.status.kind));
+  // Longest free first: they're the ones worth walking to.
+  const free = of("free").sort((a, b) => (b.status.kind === "free" ? b.status.until : 0) - (a.status.kind === "free" ? a.status.until : 0));
 
   // Next window today when everyone shown (with a timetable) is free.
   const together = useMemo(() => {
     if (!at) return null;
     const withTT = visible.filter((p) => p.hasTimetable);
     if (withTT.length < 2) return null;
-    const wins = freeTogether(withTT.map((p) => p.slots), at.day, 8 * 60, 18 * 60, 30);
-    const next = wins.find((w) => w.end > at.t + 10);
-    return next ? { ...next, start: Math.max(next.start, at.t), n: withTT.length } : null;
+    const next = freeTogether(withTT.map((p) => p.slots), at.day, 8 * 60, 18 * 60, 30).find((w) => w.end > at.t + 10);
+    return next ? { ...next, start: Math.max(next.start, at.t) } : null;
   }, [at, visible]);
-
-  if (!me) return null;
-  const mine = statusText(me.status);
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <Scrubber />
-
-      <section className="rise rounded-2xl border border-line bg-plate p-4">
-        <div className="flex items-center gap-3">
-          <Avatar person={me.person} size={44} ring />
-          <div className="min-w-0">
-            <div className="text-[19px] leading-6 tracking-tight">{mine.head}</div>
-            <div className="mt-0.5 font-mono text-[12px] text-mid">{mine.sub}</div>
-          </div>
-        </div>
-        {!me.person.hasTimetable && (
-          <Link href="/app/me" className="mt-3 inline-block text-[13px] text-accent underline-offset-4 hover:underline">
-            Import your timetable →
+      {me && !me.person.hasTimetable ? (
+        <section className="rounded-3xl bg-accent p-5 text-on-fill">
+          <h2 className="text-title font-extrabold">Add your timetable</h2>
+          <p className="mt-1 mb-4 text-sub">Then this shows your next class, and friends can see when you&apos;re free.</p>
+          <Link href="/app/me" className="inline-flex min-h-12 items-center rounded-2xl bg-on-fill px-5 font-semibold text-[#fcfdfc]">
+            Import it
           </Link>
-        )}
-        {together && (
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
-            <div>
-              <div className="text-[12px] text-mid">Everyone here is free</div>
-              <div className="font-mono text-[15px] text-free">
-                {fmtTime(together.start)}–{fmtTime(together.end)}
-                <span className="ml-2 text-[12px] text-mid">{fmtDuration(together.end - together.start)}</span>
-              </div>
-            </div>
-            <div className="flex -space-x-2">
-              {visible
-                .filter((p) => p.hasTimetable)
-                .slice(0, 6)
-                .map((p) => (
-                  <span key={p.id} className="rounded-full bg-ink">
-                    <Avatar person={p} size={26} />
-                  </span>
-                ))}
-            </div>
-          </div>
-        )}
-      </section>
+        </section>
+      ) : (
+        <Hero status={ready ? me.status : null} t={at?.t ?? 0} onOpen={() => me && openPerson(me.person.id)} />
+      )}
+
+      {ready && <InstallCard />}
 
       <GroupChips />
 
-      {friends.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-line-2 p-6 text-center">
-          <p className="text-[15px]">No friends yet.</p>
-          <p className="mt-1 text-[13px] text-mid">
-            Send them your ID{data.me && <> <Handle name={data.me.name} tag={data.me.tag} className="text-hi" /></>} or add theirs.
-          </p>
-          <Link href="/app/friends" className="mt-4 inline-block rounded-full bg-hi px-4 py-2 text-[13px] text-ink">
-            Add friends
-          </Link>
-        </div>
-      ) : (
-        <>
-          <Section title="Free now" items={free} />
-          <Section title="In class" items={inClass} hint="tap for the map" />
-          <Section title="Not around" items={away} />
-        </>
+      {together && (
+        <Link
+          href="/app/week"
+          onClick={() => setWeekMode("compare")}
+          className="flex min-h-14 items-center gap-3 rounded-2xl bg-free-soft px-4 py-2.5 text-free-fg"
+        >
+          <span className="flex-1">
+            <span className="block text-sub">{together.start === at?.t ? "Everyone is free right now" : "Everyone is free"}</span>
+            <b>
+              {fmtTime(together.start)} to {fmtTime(together.end)}
+            </b>
+          </span>
+          <IconChevron size={20} />
+        </Link>
       )}
+
+      <Reveal
+        ready={ready}
+        skeleton={
+          <section>
+            <SectionTitle>Friends</SectionTitle>
+            <SkeletonRows n={5} />
+          </section>
+        }
+      >
+        {!at ? null : data.friends.length === 0 ? (
+          <section className="rounded-3xl bg-surface p-5">
+            <h2 className="text-title font-bold">No friends here yet</h2>
+            <p className="mt-1 mb-4 text-sub text-muted">
+              Send them your ID{data.me && <>, <Handle name={data.me.name} tag={data.me.tag} className="font-semibold text-fg" /></>}, or add theirs.
+            </p>
+            <Link href="/app/friends" className={buttonClass()}>
+              Add friends
+            </Link>
+          </section>
+        ) : friends.length === 0 ? (
+          <p className="text-sub text-muted">Nobody is in this group yet. Add people to it on Friends.</p>
+        ) : (
+          <div key={groupId} className="rise flex flex-col gap-5">
+            <Section title="Free" items={free} t={at.t} />
+            <Section title="In class" items={of("class")} t={at.t} />
+            <Section title="Coming in later" items={of("before")} t={at.t} />
+            <Section title="Not around" items={of("done", "off", "unknown")} t={at.t} />
+          </div>
+        )}
+      </Reveal>
     </div>
   );
 }
