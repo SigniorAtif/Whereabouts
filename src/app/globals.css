@@ -19,6 +19,8 @@
   --danger: #b3261e;
   --danger-soft: #f9dedb;
   --shade: rgb(20 28 23 / 0.42);
+  /* How much of a hue a class card carries when it isn't the one on now. */
+  --tint: 45%;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -36,6 +38,7 @@
     --danger: #ff9d94;
     --danger-soft: #43201d;
     --shade: rgb(0 0 0 / 0.6);
+    --tint: 34%;
   }
 }
 

@@ -5,7 +5,6 @@ import { DayList } from "@/components/app/DayList";
 import { Button, ErrorText, inputClass } from "@/components/ui/Button";
 import { IconCheck, IconCopy } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
-import { PALETTE } from "@/lib/colors";
 import { rollFromEmail } from "@/lib/kiit";
 import { useApp } from "@/lib/store/context";
 import { SAMPLE_TIMETABLE } from "@/lib/store/demo-seed";
@@ -21,7 +20,7 @@ function Preview({ slots }: { slots: Slot[] }) {
   return (
     <div className="flex flex-col gap-3">
       <Segmented label="Day" value={day} onChange={setDay} options={DAYS.slice(0, 6).map((d, i) => ({ value: i, label: d }))} />
-      <DayList slots={slots} day={day} at={null} color={PALETTE[0]} />
+      <DayList slots={slots} day={day} at={null} />
     </div>
   );
 }
