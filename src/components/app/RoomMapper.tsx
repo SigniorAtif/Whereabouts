@@ -8,7 +8,7 @@ import { locate, ROOMS, type RoomCell } from "@/campus/rooms";
 import { BLOCKS, BOUNDS, DOME } from "@/campus/shape";
 import { useApp } from "@/lib/store/context";
 
-const KEY = "wijg:rooms-edit";
+const KEY = "wijg:rooms-edit:v2";
 const PAD = 20;
 type Cell = RoomCell & { i: number };
 
