@@ -16,7 +16,7 @@ const clamp = (t: number) => Math.min(TO, Math.max(FROM, t));
 export function TimeControl() {
   const { at, scrubbed, scrubTo } = useApp();
   const [open, setOpen] = useState(false);
-  if (!at) return <span className="h-11 w-24 rounded-full bg-sunken" />;
+  if (!at) return <span className="skel block !rounded-full" style={{ width: "7.5rem", height: "2.75rem" }} />;
   const t = clamp(at.t);
   const pct = ((t - FROM) / (TO - FROM)) * 100;
   return (

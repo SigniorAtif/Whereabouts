@@ -2,7 +2,7 @@
 
 // Google Identity Services' own button. It returns an ID token in the page, which
 // the store exchanges with Supabase, so no redirect through the Supabase domain.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KIIT_DOMAIN } from "@/lib/kiit";
 import type { GoogleCredential } from "@/lib/store/types";
 
@@ -56,6 +56,7 @@ export default function GoogleButton({
   onError: (message: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState(false);
   const handlers = useRef({ onCredential, onError });
   useEffect(() => {
     handlers.current = { onCredential, onError };
@@ -87,8 +88,11 @@ export default function GoogleButton({
           logo_alignment: "left",
           width: Math.max(200, Math.min(400, Math.floor(el.clientWidth))),
         });
+        setDrawn(true);
       } catch (e) {
-        if (live) handlers.current.onError(e instanceof Error ? e.message : "Couldn't load Google sign-in.");
+        if (!live) return;
+        setDrawn(true);
+        handlers.current.onError(e instanceof Error ? e.message : "Couldn't load Google sign-in.");
       }
     })();
     return () => {
@@ -98,5 +102,10 @@ export default function GoogleButton({
 
   // When the page is dark, a light iframe inside it gets an opaque white
   // backdrop unless its container is light too.
-  return <div ref={host} className="flex min-h-11 w-full justify-center [color-scheme:light]" />;
+  return (
+    <div className="relative">
+      {!drawn && <span className="skel absolute inset-x-0 mx-auto !rounded-full" style={{ height: "2.75rem", maxWidth: 400 }} aria-hidden />}
+      <div ref={host} className={`flex min-h-11 w-full justify-center transition-opacity duration-300 [color-scheme:light] ${drawn ? "" : "opacity-0"}`} />
+    </div>
+  );
 }

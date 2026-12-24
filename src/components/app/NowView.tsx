@@ -7,7 +7,7 @@ import { GroupChips } from "@/components/app/Shell";
 import { buttonClass } from "@/components/ui/Button";
 import { IconChevron } from "@/components/ui/icons";
 import { Handle, PersonRow, SectionTitle } from "@/components/ui/Person";
-import { Fill, SkeletonRows } from "@/components/ui/Skeleton";
+import { Fill, Reveal, SkeletonRows } from "@/components/ui/Skeleton";
 import { usePlacements, type Placement } from "@/lib/placements";
 import { roomShort, roomText } from "@/lib/status-text";
 import { useApp } from "@/lib/store/context";
@@ -107,7 +107,7 @@ function Hero({ status, t, onOpen }: { status: Status | null; t: number; onOpen:
   }
   const ready = !!status;
   return (
-    <button type="button" onClick={onOpen} disabled={!ready} className={`block w-full rounded-3xl p-5 text-left transition-transform active:scale-[0.99] ${tone}`}>
+    <button type="button" onClick={onOpen} disabled={!ready} className={`block w-full rounded-3xl p-5 text-left transition-[transform,background-color,color] duration-300 active:scale-[0.99] ${tone}`}>
       <span className="block text-sub font-semibold">
         <Fill ready={ready} w="9rem">{label}</Fill>
       </span>
@@ -127,7 +127,7 @@ function Hero({ status, t, onOpen }: { status: Status | null; t: number; onOpen:
 }
 
 export default function NowView() {
-  const { at, data, visible } = useApp();
+  const { at, data, visible, groupId } = useApp();
   const { openPerson, setWeekMode } = useUi();
   const placements = usePlacements();
   const me = placements.find((p) => p.person.isMe);
@@ -181,31 +181,36 @@ export default function NowView() {
         </Link>
       )}
 
-      {!ready ? (
-        <section>
-          <SectionTitle>Friends</SectionTitle>
-          <SkeletonRows n={5} />
-        </section>
-      ) : data.friends.length === 0 ? (
-        <section className="rounded-3xl bg-surface p-5">
-          <h2 className="text-title font-bold">No friends here yet</h2>
-          <p className="mt-1 mb-4 text-sub text-muted">
-            Send them your ID{data.me && <>, <Handle name={data.me.name} tag={data.me.tag} className="font-semibold text-fg" /></>}, or add theirs.
-          </p>
-          <Link href="/app/friends" className={buttonClass()}>
-            Add friends
-          </Link>
-        </section>
-      ) : friends.length === 0 ? (
-        <p className="text-sub text-muted">Nobody is in this group yet. Add people to it on Friends.</p>
-      ) : (
-        <>
-          <Section title="Free" items={free} t={at.t} />
-          <Section title="In class" items={of("class")} t={at.t} />
-          <Section title="Coming in later" items={of("before")} t={at.t} />
-          <Section title="Not around" items={of("done", "off", "unknown")} t={at.t} />
-        </>
-      )}
+      <Reveal
+        ready={ready}
+        skeleton={
+          <section>
+            <SectionTitle>Friends</SectionTitle>
+            <SkeletonRows n={5} />
+          </section>
+        }
+      >
+        {!at ? null : data.friends.length === 0 ? (
+          <section className="rounded-3xl bg-surface p-5">
+            <h2 className="text-title font-bold">No friends here yet</h2>
+            <p className="mt-1 mb-4 text-sub text-muted">
+              Send them your ID{data.me && <>, <Handle name={data.me.name} tag={data.me.tag} className="font-semibold text-fg" /></>}, or add theirs.
+            </p>
+            <Link href="/app/friends" className={buttonClass()}>
+              Add friends
+            </Link>
+          </section>
+        ) : friends.length === 0 ? (
+          <p className="text-sub text-muted">Nobody is in this group yet. Add people to it on Friends.</p>
+        ) : (
+          <div key={groupId} className="rise flex flex-col gap-5">
+            <Section title="Free" items={free} t={at.t} />
+            <Section title="In class" items={of("class")} t={at.t} />
+            <Section title="Coming in later" items={of("before")} t={at.t} />
+            <Section title="Not around" items={of("done", "off", "unknown")} t={at.t} />
+          </div>
+        )}
+      </Reveal>
     </div>
   );
 }

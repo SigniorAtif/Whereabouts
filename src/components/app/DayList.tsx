@@ -52,3 +52,24 @@ export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day
     </ol>
   );
 }
+
+/** A day while it loads: the cards are there, what's on them isn't yet. */
+export function DaySkeleton({ n = 5 }: { n?: number }) {
+  return (
+    <div className="flex flex-col gap-1.5" aria-hidden>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="flex gap-3">
+          <span className="w-12 shrink-0 pt-3 text-sub leading-5">
+            <span className="skel" style={{ width: "2.6rem" }} />
+            <span className="skel" style={{ width: "2.6rem" }} />
+          </span>
+          <span className="flex-1 rounded-2xl px-4 py-3" style={{ background: "var(--mine-soft)" }}>
+            <span className="block"><span className="skel" style={{ width: `${22 + ((i * 11) % 16)}%` }} /></span>
+            <span className="block text-sub"><span className="skel" style={{ width: `${58 + ((i * 17) % 26)}%` }} /></span>
+            <span className="block text-sub"><span className="skel" style={{ width: "34%" }} /></span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}

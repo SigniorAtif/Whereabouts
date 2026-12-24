@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { DayList } from "@/components/app/DayList";
+import { DayList, DaySkeleton } from "@/components/app/DayList";
 import { GroupChips } from "@/components/app/Shell";
 import { buttonClass } from "@/components/ui/Button";
 import { IconCheck, IconPerson } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Person";
 import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
-import { SkeletonRows } from "@/components/ui/Skeleton";
+import { Reveal } from "@/components/ui/Skeleton";
 import { colorOf } from "@/lib/colors";
 import { useApp, type Person } from "@/lib/store/context";
 import { fmtDuration, freeTogether, type WeekTime, type Window } from "@/lib/timetable/status";
@@ -127,24 +127,24 @@ export default function WeekView() {
         options={DAYS.slice(0, 6).map((d, i) => ({ value: i, label: d, dot: at?.day === i }))}
       />
 
-      {!me ? (
-        <SkeletonRows n={5} />
-      ) : weekMode === "mine" ? (
-        <div className="mt-2">
-          {me.hasTimetable ? (
-            <DayList slots={me.slots} day={day} at={at} />
-          ) : (
-            <div className="rounded-3xl bg-surface p-5">
-              <h2 className="text-title font-bold">No timetable yet</h2>
-              <p className="mt-1 mb-4 text-sub text-muted">Bring it in from Kaya or a screenshot.</p>
-              <Link href="/app/me" className={buttonClass()}>
-                Import it
-              </Link>
-            </div>
-          )}
-        </div>
+      {weekMode === "mine" || !me ? (
+        <Reveal ready={!!me} skeleton={<div className="mt-2"><DaySkeleton /></div>} className="mt-2">
+          <div key={day} className="rise">
+            {me?.hasTimetable ? (
+              <DayList slots={me.slots} day={day} at={at} />
+            ) : (
+              <div className="rounded-3xl bg-surface p-5">
+                <h2 className="text-title font-bold">No timetable yet</h2>
+                <p className="mt-1 mb-4 text-sub text-muted">Bring it in from Kaya or a screenshot.</p>
+                <Link href="/app/me" className={buttonClass()}>
+                  Import it
+                </Link>
+              </div>
+            )}
+          </div>
+        </Reveal>
       ) : (
-        <>
+        <div className="rise flex flex-col gap-3">
           <GroupChips
             end={
               <button
@@ -182,7 +182,7 @@ export default function WeekView() {
             )}
           </p>
           <Compare people={lanes} day={day} at={at} together={together} />
-        </>
+        </div>
       )}
 
       <Sheet open={choosing} onClose={() => setChoosing(false)} title="Who to compare">

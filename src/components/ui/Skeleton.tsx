@@ -15,6 +15,18 @@ export function Fill({ ready, w, children, className = "" }: { ready: boolean; w
   );
 }
 
+/** The same for a whole block, with its own skeleton. */
+export function Reveal({ ready, skeleton, children, className = "" }: { ready: boolean; skeleton: ReactNode; children: ReactNode; className?: string }) {
+  const [waited] = useState(!ready);
+  const [done, setDone] = useState(false);
+  if (!ready) return skeleton;
+  return (
+    <div className={`${waited && !done ? "wipe" : ""} ${className}`} onAnimationEnd={(e) => e.target === e.currentTarget && setDone(true)}>
+      {children}
+    </div>
+  );
+}
+
 /** Rows shaped like PersonRow while the people load. */
 export function SkeletonRows({ n }: { n: number }) {
   return (

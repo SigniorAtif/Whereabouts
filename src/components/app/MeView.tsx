@@ -44,7 +44,7 @@ export default function MeView() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
       <section className="flex items-center gap-4 py-2">
-        {me ? <Avatar person={{ ...me, isMe: true }} size={64} /> : <span className="size-16 rounded-full bg-sunken" />}
+        {me ? <Avatar person={{ ...me, isMe: true }} size={64} /> : <span className="skel shrink-0 !rounded-full" style={{ width: 64, height: 64 }} />}
         <div className="min-w-0 text-title font-extrabold">
           <Fill ready={!!me} w="9rem">
             {me && (

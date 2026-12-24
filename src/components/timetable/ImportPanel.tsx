@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { DayList } from "@/components/app/DayList";
+import { DayList, DaySkeleton } from "@/components/app/DayList";
 import { Button, ErrorText, inputClass } from "@/components/ui/Button";
 import { IconCheck, IconCopy } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/Segmented";
@@ -75,9 +75,21 @@ export function ImportPanel({ onSaved }: { onSaved: () => void }) {
     }
   };
 
+  if (busy && !result)
+    return (
+      <div className="flex flex-col gap-4" role="status">
+        <div>
+          <h2 className="text-title font-bold">Reading Kaya…</h2>
+          <p className="text-sub text-muted">Your week shows up here.</p>
+        </div>
+        <Segmented label="Day" value={null} onChange={() => undefined} options={DAYS.slice(0, 6).map((d, i) => ({ value: i, label: d }))} />
+        <DaySkeleton n={4} />
+      </div>
+    );
+
   if (result) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="rise flex flex-col gap-4">
         <div>
           <h2 className="text-title font-bold">Does this look right?</h2>
           <p className="text-sub text-muted">
@@ -134,7 +146,7 @@ export function ImportPanel({ onSaved }: { onSaved: () => void }) {
                     else setSaved(false);
                   }}
                 >
-                  {busy ? "Reading Kaya…" : "Refresh"}
+                  Refresh
                 </Button>
                 <Button
                   kind="bare"
@@ -162,7 +174,7 @@ export function ImportPanel({ onSaved }: { onSaved: () => void }) {
           </label>
           <ErrorText>{error}</ErrorText>
           <Button type="submit" className="min-h-14" disabled={busy}>
-            {busy ? "Reading Kaya…" : "Import from Kaya"}
+            Import from Kaya
           </Button>
           <p className="text-sub text-muted">
             Your login is used once to read your timetable, then forgotten. Only the timetable is saved. Teachers&apos; phone numbers on

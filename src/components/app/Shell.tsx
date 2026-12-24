@@ -57,7 +57,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col">
         <header className="pt-safe sticky top-0 z-30 bg-canvas">
           <div className="flex h-16 items-center gap-2 px-4">
-            <h1 className="flex-1 text-hero font-extrabold tracking-[-0.03em] md:hidden">{title}</h1>
+            <h1 className="grid flex-1 text-hero font-extrabold tracking-[-0.03em] md:hidden">
+              {[...TABS.map((t) => t.label), "You"].map((t) => (
+                <span key={t} className="swap [grid-area:1/1]" data-on={t === title || undefined} aria-hidden={t !== title}>
+                  {t}
+                </span>
+              ))}
+            </h1>
             <Link href="/app" aria-label="Whereabouts, home" className="hidden md:block">
               <Wordmark />
             </Link>
@@ -76,9 +82,11 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            {timed && <TimeControl />}
+            <div className="swap flex" data-on={timed || undefined}>
+              <TimeControl />
+            </div>
             <Link href="/app/me" aria-label="You: timetable and account" className="-mr-1 grid size-12 place-items-center rounded-full">
-              {data.me ? <Avatar person={{ ...data.me, isMe: true }} size={40} /> : <span className="size-10 rounded-full bg-sunken" />}
+              {data.me ? <Avatar person={{ ...data.me, isMe: true }} size={40} /> : <span className="skel !rounded-full" style={{ width: 40, height: 40 }} />}
             </Link>
           </div>
           {stale && phase === "ready" && (
@@ -89,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
         </header>
 
-        <main className="flex-1 px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
+        <main className="flex-1 overflow-x-clip px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12">
           {phase === "failed" ? (
             <div className="mx-auto mt-[20vh] max-w-xs text-center">
               <h2 className="text-title font-bold">Can&apos;t reach the server</h2>
@@ -97,7 +105,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <Button onClick={retry}>Try again</Button>
             </div>
           ) : (
-            children
+            <div className="pages">{children}</div>
           )}
         </main>
 
@@ -138,11 +146,21 @@ export function Shell({ children }: { children: ReactNode }) {
 export function GroupChips({ end }: { end?: ReactNode }) {
   const { data, groupId, setGroupId } = useApp();
   const row = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
   useEffect(() => {
     const el = row.current;
     const chip = el?.querySelector<HTMLElement>("[data-current]");
-    if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2 });
+    if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2, behavior: placed.current ? "smooth" : "instant" });
+    placed.current = true;
   }, [groupId]);
+  if (!data.me)
+    return (
+      <div className="flex gap-2" aria-hidden>
+        {["6.5rem", "5.5rem", "5rem"].map((w) => (
+          <span key={w} className="skel !rounded-full" style={{ width: w, height: "2.75rem" }} />
+        ))}
+      </div>
+    );
   if (data.groups.length === 0 && !end) return null;
   const chip = (id: string | null, label: string) => (
     <button

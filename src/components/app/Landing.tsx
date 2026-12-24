@@ -13,9 +13,10 @@ import type { Placement } from "@/lib/placements";
 import { useApp } from "@/lib/store/context";
 import { DEMO_FRIENDS, demoTimetable } from "@/lib/store/demo-seed";
 import { statusAt } from "@/lib/timetable/status";
+import { PlanSkeleton } from "@/components/campus/PlanSkeleton";
 import { useMedia } from "@/lib/use-media";
 
-const Campus3D = dynamic(() => import("@/components/campus/Campus3D"), { ssr: false });
+const Campus3D = dynamic(() => import("@/components/campus/Campus3D"), { ssr: false, loading: () => <PlanSkeleton /> });
 
 /** Made-up friends at a fixed moment (Tuesday 11:20), so the hero always has pins. */
 function useHeroPins(): Placement[] {
@@ -50,7 +51,7 @@ export default function Landing() {
 
       <main className="grid flex-1 grid-rows-[minmax(16rem,1fr)_auto] md:grid-cols-[minmax(380px,0.85fr)_1.15fr] md:grid-rows-1">
         <div className="relative md:order-2">
-          <Campus3D key={dark ? "dark" : "light"} className="absolute inset-0" placements={pins} autoplay />
+          <Campus3D key={dark ? "dark" : "light"} className="fade-in absolute inset-0" placements={pins} autoplay />
         </div>
 
         <div className="flex flex-col justify-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:order-1 md:px-8 md:pb-24">

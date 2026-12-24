@@ -38,6 +38,13 @@ export default function Onboarding() {
       </ol>
 
       <div className="mt-8 flex flex-1 flex-col">
+        {step === null && (
+          <div aria-hidden>
+            <p className="text-hero"><span className="skel" style={{ width: "13rem" }} /></p>
+            <p className="mt-1 mb-6"><span className="skel" style={{ width: "17rem" }} /></p>
+            <span className="skel block" style={{ height: "3.5rem", width: "100%", borderRadius: "1rem" }} />
+          </div>
+        )}
         {step === 0 && (
           <div className="rise">
             <h1 className="text-hero font-extrabold tracking-[-0.03em]">Pick your name</h1>

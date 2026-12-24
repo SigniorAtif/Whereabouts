@@ -7,7 +7,8 @@ import { GroupChips } from "@/components/app/Shell";
 import { Button } from "@/components/ui/Button";
 import { PersonRow, SectionTitle } from "@/components/ui/Person";
 import { Segmented } from "@/components/ui/Segmented";
-import { SkeletonRows } from "@/components/ui/Skeleton";
+import { PlanSkeleton } from "@/components/campus/PlanSkeleton";
+import { Reveal, SkeletonRows } from "@/components/ui/Skeleton";
 import { FLOORS, floorName, floorShort } from "@/campus/shape";
 import { colorOf } from "@/lib/colors";
 import { usePlacements, type Placement } from "@/lib/placements";
@@ -17,7 +18,7 @@ import { fmtTime } from "@/lib/timetable/types";
 import { useUi } from "@/lib/ui-context";
 import { useMedia } from "@/lib/use-media";
 
-const Campus3D = dynamic(() => import("@/components/campus/Campus3D"), { ssr: false });
+const Campus3D = dynamic(() => import("@/components/campus/Campus3D"), { ssr: false, loading: () => <PlanSkeleton /> });
 
 type Floor = number | "all";
 
@@ -118,9 +119,8 @@ export default function MapView() {
         })}
       />
       <GroupChips />
-      <div>
-        {!data.me && <SkeletonRows n={3} />}
-        {data.me && shown.length === 0 && (
+      <Reveal ready={!!data.me} skeleton={<SkeletonRows n={3} />}>
+        {shown.length === 0 && (
           <p className="py-3 text-sub text-muted">
             {floor === "all" ? "Nobody is in class on Campus 25" : `Nobody is on ${floor === 0 ? "the ground floor" : floorName(floor).toLowerCase()}`} at this time.
           </p>
@@ -128,7 +128,7 @@ export default function MapView() {
         {shown.map((p) => (
           <MapRow key={p.person.id} pl={p} picked={p === picked} onPick={() => pick(p)} />
         ))}
-      </div>
+      </Reveal>
       {floor === "all" && elsewhere.length > 0 && (
         <section>
           <SectionTitle>Not on the map</SectionTitle>
@@ -153,7 +153,7 @@ export default function MapView() {
         <div className="relative overflow-hidden rounded-3xl bg-surface">
           <Campus3D
             key={dark ? "dark" : "light"}
-            className="absolute inset-0"
+            className="fade-in absolute inset-0"
             placements={placements}
             interactive
             selectedFloor={sel}

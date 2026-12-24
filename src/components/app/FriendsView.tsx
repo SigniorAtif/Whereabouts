@@ -5,7 +5,7 @@ import { Button, ErrorText, inputClass } from "@/components/ui/Button";
 import { IconCheck, IconClose, IconCopy, IconPlus, IconShare } from "@/components/ui/icons";
 import { Avatar, Handle, PersonRow, SectionTitle } from "@/components/ui/Person";
 import { Sheet } from "@/components/ui/Sheet";
-import { Fill, SkeletonRows } from "@/components/ui/Skeleton";
+import { Fill, Reveal, SkeletonRows } from "@/components/ui/Skeleton";
 import { formatHandle, parseHandle } from "@/lib/handle";
 import { statusText } from "@/lib/status-text";
 import { useApp } from "@/lib/store/context";
@@ -274,10 +274,11 @@ function FriendList() {
       <SectionTitle>
         Friends {friends.length > 0 && <span className="font-normal text-muted">{friends.length}</span>}
       </SectionTitle>
-      {!data.me && <SkeletonRows n={5} />}
-      {friends.map((p) => (
-        <PersonRow key={p.id} person={p} title={<Handle name={p.name} tag={p.tag} />} sub={statusText(statusOf(p)).head} onClick={() => openPerson(p.id)} />
-      ))}
+      <Reveal ready={!!data.me} skeleton={<SkeletonRows n={5} />}>
+        {friends.map((p) => (
+          <PersonRow key={p.id} person={p} title={<Handle name={p.name} tag={p.tag} />} sub={statusText(statusOf(p)).head} onClick={() => openPerson(p.id)} />
+        ))}
+      </Reveal>
     </section>
   );
 }
