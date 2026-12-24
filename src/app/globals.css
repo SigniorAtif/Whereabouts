@@ -275,6 +275,17 @@ h3 {
   transform: translateX(3rem);
 }
 
+/* When everyone compared is free. As solid as the class blocks in dark mode, where the
+   soft green looks like a hole. */
+.free-band {
+  background: var(--free-soft);
+}
+@media (prefers-color-scheme: dark) {
+  .free-band {
+    background: var(--free);
+  }
+}
+
 /* The campus outline with light passing over it, until the 3D model is in. */
 .sweep {
   animation: sweep 1.6s linear infinite;

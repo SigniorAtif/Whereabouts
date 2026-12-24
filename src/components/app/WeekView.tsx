@@ -12,7 +12,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Reveal } from "@/components/ui/Skeleton";
 import { colorOf } from "@/lib/colors";
 import { useApp, type Person } from "@/lib/store/context";
-import { fmtDuration, freeTogether, type WeekTime, type Window } from "@/lib/timetable/status";
+import { freeTogether, type WeekTime, type Window } from "@/lib/timetable/status";
 import { DAY_NAMES, DAYS, fmtTime, mergeSlots, parseRoom } from "@/lib/timetable/types";
 import { useUi } from "@/lib/ui-context";
 
@@ -21,7 +21,9 @@ const TO = 18 * 60;
 const HOUR_PX = 56;
 const HOURS = Array.from({ length: (TO - FROM) / 60 + 1 }, (_, i) => FROM + i * 60);
 const px = (min: number) => ((Math.min(TO, Math.max(FROM, min)) - FROM) / 60) * HOUR_PX;
-const span = (w: Window) => ({ top: px(w.start), height: px(w.end) - px(w.start) });
+/** Between two classes, one above the other or side by side (gap-1.5). */
+const GAP = 6;
+const span = (w: Window) => ({ top: px(w.start) + GAP / 2, height: px(w.end) - px(w.start) - GAP });
 
 /** The day as a calendar: hours down the side, a column each. Columns share the
  *  screen until they'd get too thin to read, then the grid scrolls sideways and the
@@ -51,7 +53,7 @@ function Compare({ people, day, at, together }: { people: Person[]; day: number;
         <div className="relative flex flex-1 gap-1.5">
           <div className="pointer-events-none absolute inset-x-0 top-8" aria-hidden>
             {together.map((w) => (
-              <span key={w.start} className="absolute inset-x-0 rounded-lg bg-free-soft" style={span(w)} />
+              <span key={w.start} className="free-band absolute inset-x-0 rounded-lg" style={span(w)} />
             ))}
             {HOURS.map((h) => (
               <span key={h} className="absolute inset-x-0 h-px bg-edge" style={{ top: px(h) }} />
@@ -73,7 +75,7 @@ function Compare({ people, day, at, together }: { people: Person[]; day: number;
                   {slots.map((s) => (
                     <span
                       key={`${s.start}-${s.course}`}
-                      className="absolute inset-x-0 overflow-hidden rounded-lg border-y border-canvas bg-clip-padding px-2 py-1.5 text-cap text-on-fill"
+                      className="absolute inset-x-0 overflow-hidden rounded-lg px-2 py-1 text-cap text-on-fill"
                       style={{ ...span(s), background: colorOf(p) }}
                     >
                       <b className="block truncate">{s.course}</b>
@@ -161,26 +163,13 @@ export default function WeekView() {
               </button>
             }
           />
-          <p className="text-sub" aria-live="polite">
-            {together.length > 0 ? (
-              <>
-                Everyone is free{" "}
-                {together.map((w, i) => (
-                  <span key={w.start}>
-                    {i > 0 && (i === together.length - 1 ? " and " : ", ")}
-                    <b className="whitespace-nowrap text-free-fg">
-                      {fmtTime(w.start)} to {fmtTime(w.end)}
-                    </b>
-                  </span>
-                ))}
-                {together.length === 1 && ` (${fmtDuration(together[0].end - together[0].start)})`}.
-              </>
-            ) : lanes.filter((p) => p.hasTimetable).length > 1 ? (
-              `No time on ${DAY_NAMES[day]} when everyone is free. Try fewer people.`
-            ) : (
-              "Choose at least two people with timetables to compare."
-            )}
+          {/* The green bands say this on screen. */}
+          <p className="sr-only" aria-live="polite">
+            {together.length > 0
+              ? `Everyone is free ${together.map((w) => `${fmtTime(w.start)} to ${fmtTime(w.end)}`).join(", ")}.`
+              : `No time on ${DAY_NAMES[day]} when everyone is free.`}
           </p>
+          {lanes.filter((p) => p.hasTimetable).length < 2 && <p className="text-sub text-muted">Choose at least two people with timetables to compare.</p>}
           <Compare people={lanes} day={day} at={at} together={together} />
         </div>
       )}
