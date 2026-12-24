@@ -3,78 +3,89 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DayList } from "@/components/app/DayList";
-import { GroupChips } from "@/components/app/Shell";
+import { ChipRow, GroupChips } from "@/components/app/Shell";
 import { buttonClass } from "@/components/ui/Button";
-import { IconCheck } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Person";
 import { Segmented } from "@/components/ui/Segmented";
-import { Sheet } from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { colorOf } from "@/lib/colors";
 import { useApp, type Person } from "@/lib/store/context";
 import { fmtDuration, freeTogether, type WeekTime, type Window } from "@/lib/timetable/status";
-import { DAY_NAMES, DAYS, fmtTime, mergeSlots } from "@/lib/timetable/types";
+import { DAY_NAMES, DAYS, fmtTime, mergeSlots, parseRoom } from "@/lib/timetable/types";
 import { useUi } from "@/lib/ui-context";
 
 const FROM = 8 * 60;
 const TO = 18 * 60;
-const pct = (min: number) => ((Math.min(TO, Math.max(FROM, min)) - FROM) / (TO - FROM)) * 100;
-const span = (w: Window) => ({ left: `${pct(w.start)}%`, width: `${pct(w.end) - pct(w.start)}%` });
+const HOUR_PX = 56;
+const HOURS = Array.from({ length: (TO - FROM) / 60 + 1 }, (_, i) => FROM + i * 60);
+const px = (min: number) => ((Math.min(TO, Math.max(FROM, min)) - FROM) / 60) * HOUR_PX;
+const span = (w: Window) => ({ top: px(w.start), height: px(w.end) - px(w.start) });
 
-/** Everyone's day on one time axis, a row each, so it fits a phone without scrolling
- *  sideways. Green columns are when nobody has class. */
+/** The day as a calendar: hours down the side, a column each. Columns share the
+ *  screen until they'd get too thin to read, then the grid scrolls sideways and the
+ *  hours stay put. Green bands are when nobody has class. */
 function Compare({ people, day, at, together }: { people: Person[]; day: number; at: WeekTime | null; together: Window[] }) {
   const { openPerson } = useUi();
+  const now = at && at.day === day && at.t >= FROM && at.t <= TO ? at.t : null;
   return (
-    <div className="rounded-3xl bg-surface px-3 pt-3 pb-2">
-      <div className="relative h-5 text-cap text-muted" aria-hidden>
-        {[8, 10, 12, 14, 16, 18].map((h) => (
-          <span key={h} className={`absolute ${h === 8 ? "" : h === 18 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: `${pct(h * 60)}%` }}>
-            {h}
-          </span>
-        ))}
-      </div>
-      <div className="relative">
-        <div className="pointer-events-none absolute inset-0" aria-hidden>
-          {[10, 12, 14, 16].map((h) => (
-            <span key={h} className="absolute inset-y-0 w-px bg-edge" style={{ left: `${pct(h * 60)}%` }} />
-          ))}
-          {together.map((w) => (
-            <span key={w.start} className="absolute inset-y-0 rounded-lg bg-free-soft" style={span(w)} />
-          ))}
-          {at && at.day === day && at.t > FROM && at.t < TO && (
-            <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded bg-fg" style={{ left: `${pct(at.t)}%` }} />
-          )}
+    <div className="no-bar -mx-4 overflow-x-auto overscroll-x-contain pr-4">
+      <div className="flex w-max min-w-full" style={{ height: px(TO) + 44 }}>
+        <div className="sticky left-0 z-10 w-15 shrink-0 bg-canvas text-cap text-muted" aria-hidden>
+          <div className="absolute inset-x-0 top-8">
+            {HOURS.map((h) => (
+              // An hour the "now" tag would sit on is left out.
+              <span key={h} className={`absolute right-2 -translate-y-1/2 ${now !== null && Math.abs(now - h) < 22 ? "hidden" : ""}`} style={{ top: px(h) }}>
+                {fmtTime(h)}
+              </span>
+            ))}
+            {now !== null && (
+              <span className="absolute right-1 -translate-y-1/2 rounded-md bg-fg px-1 font-bold text-canvas" style={{ top: px(now) }}>
+                {fmtTime(now)}
+              </span>
+            )}
+          </div>
         </div>
-        {people.map((p) => {
-          const slots = mergeSlots(p.slots.filter((s) => s.day === day));
-          return (
-            <button key={p.id} type="button" onClick={() => openPerson(p.id, day)} className="relative block w-full py-1.5 text-left">
-              <span className="block text-cap font-semibold">
-                {p.isMe ? "You" : p.name}
-                {(!p.hasTimetable || slots.length === 0) && (
-                  <span className="font-normal text-muted"> {p.hasTimetable ? "free all day" : "no timetable"}</span>
-                )}
-              </span>
-              <span className="relative mt-0.5 block h-8">
-                {slots.map((s) => (
-                  <span
-                    key={s.start}
-                    className="@container absolute inset-y-0 overflow-hidden rounded-lg border border-surface text-on-fill"
-                    style={{ ...span(s), background: colorOf(p) }}
-                  >
-                    <span className="hidden h-full items-center justify-center truncate text-[0.6875rem] font-bold @min-[1.9rem]:flex">
-                      {s.course.length > 4 ? <span className="hidden @min-[2.8rem]:inline">{s.course}</span> : s.course}
+
+        <div className="relative flex flex-1 gap-1.5">
+          <div className="pointer-events-none absolute inset-x-0 top-8" aria-hidden>
+            {together.map((w) => (
+              <span key={w.start} className="absolute inset-x-0 rounded-lg bg-free-soft" style={span(w)} />
+            ))}
+            {HOURS.map((h) => (
+              <span key={h} className="absolute inset-x-0 h-px bg-edge" style={{ top: px(h) }} />
+            ))}
+            {now !== null && <span className="absolute inset-x-0 h-0.5 -translate-y-1/2 bg-fg" style={{ top: px(now) }} />}
+          </div>
+          {people.map((p) => {
+            const slots = mergeSlots(p.slots.filter((s) => s.day === day));
+            return (
+              <button key={p.id} type="button" onClick={() => openPerson(p.id, day)} className="relative min-w-[5.25rem] flex-1 text-left">
+                <span className="absolute inset-x-0 top-0 flex h-7 items-center justify-center gap-1.5 text-cap font-semibold">
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: colorOf(p) }} />
+                  <span className="truncate">{p.isMe ? "You" : p.name}</span>
+                </span>
+                <span className="absolute inset-x-0 top-8">
+                  {(!p.hasTimetable || slots.length === 0) && (
+                    <span className="absolute inset-x-0 top-2 text-center text-cap text-muted">{p.hasTimetable ? "free all day" : "no timetable"}</span>
+                  )}
+                  {slots.map((s) => (
+                    <span
+                      key={`${s.start}-${s.course}`}
+                      className="absolute inset-x-0 overflow-hidden rounded-lg border-y border-canvas bg-clip-padding px-2 py-1.5 text-cap text-on-fill"
+                      style={{ ...span(s), background: colorOf(p) }}
+                    >
+                      <b className="block truncate">{s.course}</b>
+                      <span className="block truncate">{parseRoom(s.room)?.code ?? s.room}</span>
+                      <span className="sr-only">
+                        {fmtTime(s.start)} to {fmtTime(s.end)}
+                      </span>
                     </span>
-                    <span className="sr-only">
-                      {s.course}, {fmtTime(s.start)} to {fmtTime(s.end)}
-                    </span>
-                  </span>
-                ))}
-              </span>
-            </button>
-          );
-        })}
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -85,7 +96,6 @@ export default function WeekView() {
   const { weekMode, setWeekMode } = useUi();
   const [picked, setDay] = useState<number | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const [choosing, setChoosing] = useState(false);
 
   const me = people.find((p) => p.isMe);
   // Opens on today (Monday on a Sunday) until a day is picked.
@@ -132,11 +142,33 @@ export default function WeekView() {
         </div>
       ) : (
         <>
-          <GroupChips>
-            <button type="button" onClick={() => setChoosing(true)} className="min-h-11 shrink-0 rounded-full border border-edge-2 px-4 text-sub font-semibold">
-              {lanes.length < visible.length ? `${lanes.length} of ${visible.length} people` : "Choose people"}
-            </button>
-          </GroupChips>
+          <GroupChips />
+          <ChipRow label="People to compare">
+            {visible.map((p) => {
+              const on = !hidden.has(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setHidden((h) => {
+                      const n = new Set(h);
+                      if (on) n.add(p.id);
+                      else n.delete(p.id);
+                      return n;
+                    })
+                  }
+                  className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-sub font-semibold transition-opacity ${
+                    on ? "border-edge-2" : "border-edge line-through opacity-50"
+                  }`}
+                >
+                  <Avatar person={p} size={30} />
+                  {p.isMe ? "You" : p.name}
+                </button>
+              );
+            })}
+          </ChipRow>
           <p className="text-sub" aria-live="polite">
             {together.length > 0 ? (
               <>
@@ -154,39 +186,12 @@ export default function WeekView() {
             ) : lanes.filter((p) => p.hasTimetable).length > 1 ? (
               `No time on ${DAY_NAMES[day]} when everyone is free. Try fewer people.`
             ) : (
-              "Pick at least two people with timetables to compare."
+              "Turn on at least two people with timetables to compare."
             )}
           </p>
           <Compare people={lanes} day={day} at={at} together={together} />
         </>
       )}
-
-      <Sheet open={choosing} onClose={() => setChoosing(false)} title="Who to compare">
-        {visible.map((p) => {
-          const on = !hidden.has(p.id);
-          return (
-            <button
-              key={p.id}
-              type="button"
-              role="checkbox"
-              aria-checked={on}
-              onClick={() =>
-                setHidden((h) => {
-                  const n = new Set(h);
-                  if (on) n.add(p.id);
-                  else n.delete(p.id);
-                  return n;
-                })
-              }
-              className="flex min-h-14 w-full items-center gap-3 text-left"
-            >
-              <Avatar person={p} size={40} />
-              <span className="flex-1 truncate font-semibold">{p.isMe ? "You" : p.name}</span>
-              <span className={`grid size-7 place-items-center rounded-full ${on ? "bg-fg text-canvas" : "border-2 border-edge-2"}`}>{on && <IconCheck size={18} />}</span>
-            </button>
-          );
-        })}
-      </Sheet>
     </div>
   );
 }

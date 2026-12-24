@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { PersonSheet } from "@/components/app/PersonSheet";
 import { TimeControl } from "@/components/app/TimeControl";
 import { Button } from "@/components/ui/Button";
@@ -132,17 +132,34 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Chips on one line that swipes sideways. The edges fade, so a row that carries on
+ *  looks like it does, and the pressed `current` chip is brought into view. */
+export function ChipRow({ label, current, children }: { label: string; current?: string; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current;
+    const chip = el?.querySelector<HTMLElement>("[data-current]");
+    if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2 });
+  }, [current]);
+  return (
+    <div ref={row} role="group" aria-label={label} className="no-bar fade-x relative -mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4">
+      {children}
+    </div>
+  );
+}
+
 /** "Everyone" plus your groups; filters Now, Week and Map together. */
-export function GroupChips({ children }: { children?: ReactNode }) {
+export function GroupChips() {
   const { data, groupId, setGroupId } = useApp();
-  if (data.groups.length === 0 && !children) return null;
+  if (data.groups.length === 0) return null;
   const chip = (id: string | null, label: string) => (
     <button
       key={id ?? "all"}
       type="button"
       aria-pressed={groupId === id}
+      data-current={groupId === id || undefined}
       onClick={() => setGroupId(id)}
-      className={`min-h-11 shrink-0 rounded-full px-4 text-sub font-semibold transition-colors ${
+      className={`min-h-11 max-w-48 shrink-0 truncate rounded-full px-4 text-sub font-semibold transition-colors ${
         groupId === id ? "bg-fg text-canvas" : "bg-sunken text-muted hover:text-fg"
       }`}
     >
@@ -150,10 +167,9 @@ export function GroupChips({ children }: { children?: ReactNode }) {
     </button>
   );
   return (
-    <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4">
+    <ChipRow label="Group" current={groupId ?? "all"}>
       {chip(null, "Everyone")}
       {data.groups.map((g) => chip(g.id, g.name))}
-      {children}
-    </div>
+    </ChipRow>
   );
 }

@@ -122,6 +122,10 @@ h3 {
 .no-bar::-webkit-scrollbar {
   display: none;
 }
+/* Sized to the row's side padding, so nothing is faded once you reach an end. */
+.fade-x {
+  mask-image: linear-gradient(90deg, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+}
 
 /* Bottom sheet on a native <dialog>: focus trap, Escape and Android's back
    gesture come with it. */
