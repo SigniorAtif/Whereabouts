@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { polyPath, starPoints } from "@/campus/geometry";
 import { cellCenter, clusterOffset, ROOMS, roomCode } from "@/campus/rooms";
-import { BLOCKS, BOUNDS, DOME, floorShort } from "@/campus/shape";
+import { BLOCK_LABELS, BLOCKS, BOUNDS, DOME, floorShort, STAIRS, TOILETS } from "@/campus/shape";
 import { colorOf } from "@/lib/colors";
 import type { Placement } from "@/lib/placements";
 
@@ -12,7 +12,7 @@ const VB = { x: BOUNDS.x0 - PAD, y: BOUNDS.y0 - PAD, w: BOUNDS.w + PAD * 2, h: B
 const K_MIN = 0.85;
 const K_MAX = 9;
 /** Room codes appear once a room is about 36px wide on screen. */
-const DETAIL_PX_PER_UNIT = 0.85;
+const DETAIL_PX_PER_UNIT = 0.75;
 const LABEL_PX = 11;
 const DOT_PX = 14;
 
@@ -259,6 +259,10 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
           <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--edge)" strokeWidth="1" />
           </pattern>
+          <pattern id="steps" width="5" height="5" patternUnits="userSpaceOnUse">
+            <rect width="5" height="5" fill="var(--sunken)" />
+            <line x1="0" y1="0" x2="5" y2="0" stroke="var(--edge-2)" strokeWidth="1.4" />
+          </pattern>
         </defs>
         <g ref={worldRef}>
           {BLOCKS.map((b) => (
@@ -283,6 +287,24 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
             vectorEffect="non-scaling-stroke"
           />
           <circle cx={DOME.cx} cy={DOME.cy} r={DOME.r * 0.28} fill="none" stroke="var(--edge)" vectorEffect="non-scaling-stroke" />
+          {BLOCK_LABELS.map(({ text, at: [x, y] }) => (
+            <text key={text} x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={40} fontWeight={800} fill="var(--edge-2)">
+              {text}
+            </text>
+          ))}
+          {STAIRS.map((s, i) => (
+            <path key={i} d={polyPath(s)} fill="url(#steps)" stroke="var(--edge-2)" vectorEffect="non-scaling-stroke" />
+          ))}
+          {TOILETS.map((t) => (
+            <g key={`${t.x}`}>
+              <rect x={t.x} y={t.y} width={t.w} height={t.h} fill="var(--edge)" stroke="var(--edge-2)" vectorEffect="non-scaling-stroke" />
+              {detail && (
+                <text x={t.x + t.w / 2} y={t.y + t.h / 2} textAnchor="middle" dominantBaseline="central" style={{ fontSize: "var(--fs)" }} fill="var(--muted)">
+                  {t.label}
+                </text>
+              )}
+            </g>
+          ))}
           {ROOMS.map((r) => {
             const key = r.wing + r.n;
             const c = occupied.get(key);
@@ -294,8 +316,8 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
                   width={r.w}
                   height={r.h}
                   rx={1.5}
-                  fill={c ? c : "transparent"}
-                  fillOpacity={c ? 0.45 : 0}
+                  fill={c ? c : "var(--surface)"}
+                  fillOpacity={c ? 0.45 : 1}
                   stroke={c ? c : "var(--edge-2)"}
                   strokeOpacity={c ? 0.9 : 1}
                   strokeWidth={1}
@@ -316,12 +338,6 @@ export default function FloorPlan({ floor, placements, focusId, onPick, classNam
               </g>
             );
           })}
-          <text x={150} y={60} fontSize={24} fontWeight={600} fill="var(--muted)">
-            A wing
-          </text>
-          <text x={600} y={190} fontSize={24} fontWeight={600} fill="var(--muted)">
-            B wing
-          </text>
         </g>
         <g ref={dotsRef}>
           {dots.map(({ p, x, y }) => {

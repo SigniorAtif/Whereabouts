@@ -142,7 +142,7 @@ export default function MapView() {
           ))}
         </section>
       )}
-      <p className="text-cap text-muted">The building&apos;s outline is traced from the map. Room positions inside it are approximate.</p>
+      <p className="text-cap text-muted">Rooms are from the 2nd floor sign, and other floors are assumed to match. Block C isn&apos;t mapped yet.</p>
     </>
   );
 
