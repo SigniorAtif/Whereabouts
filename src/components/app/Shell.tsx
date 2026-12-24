@@ -82,7 +82,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <div className="swap flex" data-on={timed || undefined}>
+            <div className="swap swap-slide flex" data-on={timed || undefined}>
               <TimeControl />
             </div>
             <Link href="/app/me" aria-label="You: timetable and account" className="relative z-10 -mr-1 grid size-12 place-items-center rounded-full">

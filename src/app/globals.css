@@ -254,11 +254,10 @@ h3 {
 }
 
 /* Header pieces that change with the tab. The old one clears first, then the new one
-   slides in from the right, solid early enough for the slide to be seen. */
+   fades in: the title where it is, the time (.swap-slide) from the right. */
 .swap {
   opacity: 0;
   visibility: hidden;
-  transform: translateX(3rem);
   transition:
     opacity 0.09s ease-out,
     transform 0s 0.09s,
@@ -271,6 +270,9 @@ h3 {
   transition:
     opacity 0.2s ease-out 0.08s,
     transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) 0.08s;
+}
+.swap-slide:not([data-on]) {
+  transform: translateX(3rem);
 }
 
 /* The campus outline with light passing over it, until the 3D model is in. */
