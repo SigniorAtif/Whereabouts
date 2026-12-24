@@ -1,6 +1,8 @@
 # Whereabouts
 
-See where your friends are at KIIT. Each student imports their timetable (straight from Kaya, or from a screenshot via any chat AI), adds friends by a game-style ID (`Name#TAG`), and the app shows who is free, who is in class, and in which room of Campus 25, on a hairline 3D model of the building (desktop) or a pannable floor plan (phone).
+See where your friends are at KIIT. Each student imports their timetable (straight from Kaya, or from a screenshot via any chat AI), adds friends by a game-style ID (`Name#TAG`), and the app shows who is free, who is in class, and in which room of Campus 25, on a pannable floor plan (phone) or a 3D model of the building (desktop).
+
+It is made for phones first and installs to the home screen.
 
 ## Run it
 
@@ -17,6 +19,15 @@ pnpm typecheck
 pnpm lint
 pnpm rooms          # regenerate src/campus/rooms.json from the footprint
 ```
+
+Vercel preview deployments always run in demo mode, because Google sign-in only works on origins listed in the OAuth client.
+
+## Home screen app
+
+- `src/app/manifest.ts` describes the app; icons are in `public/icons`, install-sheet screenshots (demo people) in `public/screens`.
+- `src/components/app/Install.tsx` offers the install: Chrome's own prompt where there is one, written steps on iPhone.
+- `public/sw.js` keeps the five app pages and their build files for offline use. It registers in production builds only and never touches API calls, Supabase or Google.
+- `src/lib/store/saved.ts` keeps the last loaded data in the browser, so the app opens at once and offline. Signing out clears it.
 
 ## Going live (Supabase)
 
