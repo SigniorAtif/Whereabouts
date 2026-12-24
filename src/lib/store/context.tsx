@@ -13,7 +13,7 @@ export function getStore(): Store {
   if (storeSingleton) return storeSingleton;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  storeSingleton = url && key ? createSupabaseStore(url, key) : createLocalStore();
+  storeSingleton = url && key && !process.env.NEXT_PUBLIC_DEMO ? createSupabaseStore(url, key) : createLocalStore();
   return storeSingleton;
 }
 
