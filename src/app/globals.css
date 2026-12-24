@@ -21,6 +21,9 @@
   --shade: rgb(20 28 23 / 0.42);
   /* How much of a friend's hue their class cards carry, apart from the one on now. */
   --friend-tint: 45%;
+  /* Your own class cards: the one on now, and the rest. */
+  --mine: #8fa8ff;
+  --mine-soft: #dde4ff;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -39,6 +42,7 @@
     --danger-soft: #43201d;
     --shade: rgb(0 0 0 / 0.6);
     --friend-tint: 34%;
+    --mine-soft: #2b3558;
   }
 }
 
@@ -121,15 +125,6 @@ h3 {
 }
 .no-bar::-webkit-scrollbar {
   display: none;
-}
-/* One of your class cards: a tint of its hue by day, its own deep colour by night. */
-.my-class {
-  background: color-mix(in oklab, var(--hue) 25%, var(--surface));
-}
-@media (prefers-color-scheme: dark) {
-  .my-class {
-    background: var(--hue-dark);
-  }
 }
 /* Sized to the row's side padding, so nothing is faded once you reach an end. */
 .fade-x {
