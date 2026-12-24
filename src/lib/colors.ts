@@ -9,3 +9,17 @@ export function colorOf(p: { id: string; color: number; isMe?: boolean }): strin
   const i = p.color >= 1 && p.color <= 7 ? p.color : 1 + (hash(p.id) % 7);
   return PALETTE[i];
 }
+
+// Your own classes, a hue per subject. None is green.
+const SUBJECTS = ["#7cb8ff", "#ffb04d", "#c3a0ff", "#ff8f9f", "#4fd0cf", "#f2cf3f", "#f58fdd", "#d9a77c", "#8f9dff", "#ff8a5c"] as const;
+
+/** Course code to colour, the same all week. A lab ("OSL") matches its theory ("OS"). */
+export function subjectColors(slots: readonly { course: string }[]): Map<string, string> {
+  const codes = [...new Set(slots.map((s) => s.course))].sort();
+  const theory = (c: string) => {
+    const base = c.replace(/[\s-]*(\(L\)|LAB|L)$/i, "");
+    return base !== c && codes.includes(base) ? base : c;
+  };
+  const subjects = codes.filter((c) => theory(c) === c);
+  return new Map(codes.map((c) => [c, SUBJECTS[subjects.indexOf(theory(c)) % SUBJECTS.length]]));
+}

@@ -1,11 +1,14 @@
+import { subjectColors } from "@/lib/colors";
 import { roomText } from "@/lib/status-text";
 import { fmtDuration, type WeekTime } from "@/lib/timetable/status";
 import { DAY_NAMES, fmtTime, mergeSlots, type Slot } from "@/lib/timetable/types";
 
-/** One person's day top to bottom: classes with rooms, and the gaps between them. */
-export function DayList({ slots, day, at, color, tint = "24%" }: { slots: readonly Slot[]; day: number; at: WeekTime | null; color: string; tint?: string }) {
+/** One person's day top to bottom: classes with rooms, and the gaps between them.
+ *  With no `color` it's your own day, a hue per subject. */
+export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day: number; at: WeekTime | null; color?: string }) {
   const list = mergeSlots(slots.filter((s) => s.day === day));
   if (list.length === 0) return <p className="rounded-2xl bg-free-soft px-4 py-4 font-semibold text-free-fg">Nothing on {DAY_NAMES[day]}. Free all day.</p>;
+  const subjects = color ? null : subjectColors(slots);
   const t = at?.day === day ? at.t : null;
   // Once the last class is over nothing is left to pick out, so nothing is faded.
   const over = t !== null && t >= list[list.length - 1].end;
@@ -17,6 +20,7 @@ export function DayList({ slots, day, at, color, tint = "24%" }: { slots: readon
         const past = t !== null && !over && t >= s.end;
         const gap = prev && s.start > prev.end;
         const inGap = gap && t !== null && t >= prev.end && t < s.start;
+        const hue = color ?? subjects?.get(s.course);
         return [
           gap && (
             <li key={`gap${s.start}`} className="flex items-center gap-3 py-1 text-sub font-semibold text-free-fg">
@@ -34,7 +38,7 @@ export function DayList({ slots, day, at, color, tint = "24%" }: { slots: readon
             </span>
             <span
               className={`min-w-0 flex-1 rounded-2xl px-4 py-3 ${on ? "text-on-fill" : ""}`}
-              style={{ background: on ? color : `color-mix(in oklab, ${color} ${tint}, var(--surface))` }}
+              style={{ background: on ? hue : `color-mix(in oklab, ${hue} var(${color ? "--friend-tint" : "--my-tint"}), var(--surface))` }}
             >
               <span className="flex items-baseline justify-between gap-3">
                 <b className="truncate">{s.course}</b>
