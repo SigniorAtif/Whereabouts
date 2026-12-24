@@ -78,6 +78,8 @@
   --text-hero: 1.875rem;
   --text-hero--line-height: 2.125rem;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The curve iOS sheets settle on. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html {
@@ -142,32 +144,40 @@ h3 {
   background: var(--surface);
   color: var(--fg);
   transform: translateY(100%);
+  /* Here, not under [open], so the layout holds while it closes. */
+  flex-direction: column;
+  /* Once it's on its way out, taps go to the page behind it. */
+  pointer-events: none;
   transition:
-    transform 0.28s var(--ease-out-quint),
-    overlay 0.28s allow-discrete,
-    display 0.28s allow-discrete;
+    transform 0.42s var(--ease-sheet),
+    overlay 0.42s allow-discrete,
+    display 0.42s allow-discrete;
 }
 .sheet:focus {
   outline: none;
 }
 .sheet[open] {
   display: flex;
-  flex-direction: column;
+  pointer-events: auto;
   transform: translateY(var(--drag, 0px));
+  transition-duration: 0.5s;
 }
-.sheet[data-dragging] {
+.sheet[data-dragging],
+.sheet[data-dragging]::backdrop {
   transition: none;
 }
 .sheet::backdrop {
   background: var(--shade);
+  pointer-events: none;
   opacity: 0;
   transition:
-    opacity 0.2s ease-out,
-    overlay 0.28s allow-discrete,
-    display 0.28s allow-discrete;
+    opacity 0.32s ease-out,
+    overlay 0.42s allow-discrete,
+    display 0.42s allow-discrete;
 }
 .sheet[open]::backdrop {
-  opacity: 1;
+  opacity: var(--dim, 1);
+  pointer-events: auto;
 }
 .sheet[data-clear]::backdrop {
   background: transparent;
