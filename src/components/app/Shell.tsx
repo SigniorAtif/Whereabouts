@@ -85,7 +85,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="swap flex" data-on={timed || undefined}>
               <TimeControl />
             </div>
-            <Link href="/app/me" aria-label="You: timetable and account" className="-mr-1 grid size-12 place-items-center rounded-full">
+            <Link href="/app/me" aria-label="You: timetable and account" className="relative z-10 -mr-1 grid size-12 place-items-center rounded-full">
               {data.me ? <Avatar person={{ ...data.me, isMe: true }} size={40} /> : <span className="skel !rounded-full" style={{ width: 40, height: 40 }} />}
             </Link>
           </div>
