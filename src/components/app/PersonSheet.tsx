@@ -45,7 +45,7 @@ function Body({ person, startDay }: { person: Person; startDay: number | null })
             onChange={setDay}
             options={DAYS.slice(0, 6).map((d, i) => ({ value: i, label: d, dot: at?.day === i }))}
           />
-          <DayList slots={person.slots} day={day} at={at} color={colorOf(person)} />
+          <DayList slots={person.slots} day={day} at={at} color={colorOf(person)} tint={person.isMe ? undefined : "var(--friend-tint)"} />
         </div>
       )}
       {!person.isMe &&
