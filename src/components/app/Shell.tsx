@@ -132,26 +132,17 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Chips on one line that swipes sideways. The edges fade, so a row that carries on
- *  looks like it does, and the pressed `current` chip is brought into view. */
-export function ChipRow({ label, current, children }: { label: string; current?: string; children: ReactNode }) {
+/** "Everyone" plus your groups; filters Now, Week and Map together. The chips swipe
+ *  sideways and fade at the edges; `end` stays put on the right. */
+export function GroupChips({ end }: { end?: ReactNode }) {
+  const { data, groupId, setGroupId } = useApp();
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = row.current;
     const chip = el?.querySelector<HTMLElement>("[data-current]");
     if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2 });
-  }, [current]);
-  return (
-    <div ref={row} role="group" aria-label={label} className="no-bar fade-x relative -mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4">
-      {children}
-    </div>
-  );
-}
-
-/** "Everyone" plus your groups; filters Now, Week and Map together. */
-export function GroupChips() {
-  const { data, groupId, setGroupId } = useApp();
-  if (data.groups.length === 0) return null;
+  }, [groupId]);
+  if (data.groups.length === 0 && !end) return null;
   const chip = (id: string | null, label: string) => (
     <button
       key={id ?? "all"}
@@ -167,9 +158,17 @@ export function GroupChips() {
     </button>
   );
   return (
-    <ChipRow label="Group" current={groupId ?? "all"}>
-      {chip(null, "Everyone")}
-      {data.groups.map((g) => chip(g.id, g.name))}
-    </ChipRow>
+    <div className="flex items-center">
+      <div
+        ref={row}
+        role="group"
+        aria-label="Group"
+        className={`no-bar fade-x relative -ml-4 flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain px-4 ${end ? "" : "-mr-4"}`}
+      >
+        {chip(null, "Everyone")}
+        {data.groups.map((g) => chip(g.id, g.name))}
+      </div>
+      {end}
+    </div>
   );
 }

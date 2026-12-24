@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DayList } from "@/components/app/DayList";
-import { ChipRow, GroupChips } from "@/components/app/Shell";
+import { GroupChips } from "@/components/app/Shell";
 import { buttonClass } from "@/components/ui/Button";
+import { IconCheck, IconPerson } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Person";
 import { Segmented } from "@/components/ui/Segmented";
+import { Sheet } from "@/components/ui/Sheet";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { colorOf } from "@/lib/colors";
 import { useApp, type Person } from "@/lib/store/context";
@@ -96,6 +98,7 @@ export default function WeekView() {
   const { weekMode, setWeekMode } = useUi();
   const [picked, setDay] = useState<number | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [choosing, setChoosing] = useState(false);
 
   const me = people.find((p) => p.isMe);
   // Opens on today (Monday on a Sunday) until a day is picked.
@@ -142,33 +145,22 @@ export default function WeekView() {
         </div>
       ) : (
         <>
-          <GroupChips />
-          <ChipRow label="People to compare">
-            {visible.map((p) => {
-              const on = !hidden.has(p.id);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    setHidden((h) => {
-                      const n = new Set(h);
-                      if (on) n.add(p.id);
-                      else n.delete(p.id);
-                      return n;
-                    })
-                  }
-                  className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-sub font-semibold transition-opacity ${
-                    on ? "border-edge-2" : "border-edge line-through opacity-50"
-                  }`}
-                >
-                  <Avatar person={p} size={30} />
-                  {p.isMe ? "You" : p.name}
-                </button>
-              );
-            })}
-          </ChipRow>
+          <GroupChips
+            end={
+              <button
+                type="button"
+                aria-label={`Choose people, ${lanes.length} of ${visible.length} shown`}
+                aria-haspopup="dialog"
+                onClick={() => setChoosing(true)}
+                className={`flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full text-sub font-semibold ${
+                  lanes.length < visible.length ? "bg-fg px-3 text-canvas" : "border border-edge-2"
+                }`}
+              >
+                <IconPerson size={22} />
+                {lanes.length < visible.length && `${lanes.length}/${visible.length}`}
+              </button>
+            }
+          />
           <p className="text-sub" aria-live="polite">
             {together.length > 0 ? (
               <>
@@ -186,12 +178,39 @@ export default function WeekView() {
             ) : lanes.filter((p) => p.hasTimetable).length > 1 ? (
               `No time on ${DAY_NAMES[day]} when everyone is free. Try fewer people.`
             ) : (
-              "Turn on at least two people with timetables to compare."
+              "Choose at least two people with timetables to compare."
             )}
           </p>
           <Compare people={lanes} day={day} at={at} together={together} />
         </>
       )}
+
+      <Sheet open={choosing} onClose={() => setChoosing(false)} title="Who to compare">
+        {visible.map((p) => {
+          const on = !hidden.has(p.id);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              onClick={() =>
+                setHidden((h) => {
+                  const n = new Set(h);
+                  if (on) n.add(p.id);
+                  else n.delete(p.id);
+                  return n;
+                })
+              }
+              className="flex min-h-14 w-full items-center gap-3 text-left"
+            >
+              <Avatar person={p} size={40} />
+              <span className="flex-1 truncate font-semibold">{p.isMe ? "You" : p.name}</span>
+              <span className={`grid size-7 place-items-center rounded-full ${on ? "bg-fg text-canvas" : "border-2 border-edge-2"}`}>{on && <IconCheck size={18} />}</span>
+            </button>
+          );
+        })}
+      </Sheet>
     </div>
   );
 }
