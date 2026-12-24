@@ -133,7 +133,8 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 /** "Everyone" plus your groups; filters Now, Week and Map together. The chips swipe
- *  sideways and fade at the edges; `end` stays put on the right. */
+ *  sideways and fade at the edges; `end` stays put on the right,
+ *  behind a line the chips fade into. */
 export function GroupChips({ end }: { end?: ReactNode }) {
   const { data, groupId, setGroupId } = useApp();
   const row = useRef<HTMLDivElement>(null);
@@ -168,7 +169,12 @@ export function GroupChips({ end }: { end?: ReactNode }) {
         {chip(null, "Everyone")}
         {data.groups.map((g) => chip(g.id, g.name))}
       </div>
-      {end}
+      {end && (
+        <>
+          <span className="mr-3 h-8 w-0.5 shrink-0 rounded-full bg-edge-2" aria-hidden />
+          {end}
+        </>
+      )}
     </div>
   );
 }
