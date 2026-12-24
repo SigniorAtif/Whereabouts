@@ -2,9 +2,8 @@ import { roomText } from "@/lib/status-text";
 import { fmtDuration, type WeekTime } from "@/lib/timetable/status";
 import { DAY_NAMES, fmtTime, mergeSlots, type Slot } from "@/lib/timetable/types";
 
-/** One person's day top to bottom: classes with rooms, and the gaps between them.
- *  With no `color` it's your own day. */
-export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day: number; at: WeekTime | null; color?: string }) {
+/** One person's day top to bottom: classes with rooms, and the gaps between them. */
+export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day: number; at: WeekTime | null; color: string }) {
   const list = mergeSlots(slots.filter((s) => s.day === day));
   if (list.length === 0) return <p className="rounded-2xl bg-free-soft px-4 py-4 font-semibold text-free-fg">Nothing on {DAY_NAMES[day]}. Free all day.</p>;
   const t = at?.day === day ? at.t : null;
@@ -35,7 +34,7 @@ export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day
             </span>
             <span
               className={`min-w-0 flex-1 rounded-2xl px-4 py-3 ${on ? "text-on-fill" : ""}`}
-              style={{ background: color ? (on ? color : `color-mix(in oklab, ${color} var(--tint), var(--surface))`) : on ? "var(--mine)" : "var(--mine-soft)" }}
+              style={{ background: on ? color : `color-mix(in oklab, ${color} 24%, var(--surface))` }}
             >
               <span className="flex items-baseline justify-between gap-3">
                 <b className="truncate">{s.course}</b>

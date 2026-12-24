@@ -132,7 +132,7 @@ export default function WeekView() {
       ) : weekMode === "mine" ? (
         <div className="mt-2">
           {me.hasTimetable ? (
-            <DayList slots={me.slots} day={day} at={at} />
+            <DayList slots={me.slots} day={day} at={at} color={colorOf(me)} />
           ) : (
             <div className="rounded-3xl bg-surface p-5">
               <h2 className="text-title font-bold">No timetable yet</h2>
