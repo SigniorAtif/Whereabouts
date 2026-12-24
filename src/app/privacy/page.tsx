@@ -52,6 +52,10 @@ export default function Privacy() {
         The database and sign-in run on Supabase, and the site on Vercel, both in Mumbai, India. Google handles the sign-in itself under
         its own privacy policy.
       </p>
+      <p>
+        So the app opens without a connection, your browser also keeps the last copy of what you can see: your timetable, friends and
+        their timetables, and groups. Signing out or deleting your account clears it.
+      </p>
 
       <h2>Deleting your data</h2>
       <p>

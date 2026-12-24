@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/app/Shell";
 
-export const LEGAL_UPDATED = "15 December 2026";
+export const LEGAL_UPDATED = "24 December 2026";
 export const CONTACT_URL = "https://github.com/SigniorAtif/Whereabouts/issues";
 
 export function LegalLinks({ className = "" }: { className?: string }) {
