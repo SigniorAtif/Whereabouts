@@ -128,7 +128,8 @@ export function Sheet({
           <IconClose size={20} />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{open ? children : kept}</div>
+      {/* No flex-1: some iOS versions count its 0% basis as 0px, and the sheet shrinks to its title. */}
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{open ? children : kept}</div>
     </dialog>
   );
 }
