@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { subjectColors } from "@/lib/colors";
 import { roomText } from "@/lib/status-text";
 import { fmtDuration, type WeekTime } from "@/lib/timetable/status";
@@ -20,7 +21,12 @@ export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day
         const past = t !== null && !over && t >= s.end;
         const gap = prev && s.start > prev.end;
         const inGap = gap && t !== null && t >= prev.end && t < s.start;
-        const hue = color ?? subjects?.get(s.course);
+        const mine = subjects?.get(s.course);
+        const style = on
+          ? { background: color ?? mine?.hue }
+          : mine
+            ? ({ "--hue": mine.hue, "--hue-dark": mine.dark } as CSSProperties)
+            : { background: `color-mix(in oklab, ${color} var(--friend-tint), var(--surface))` };
         return [
           gap && (
             <li key={`gap${s.start}`} className="flex items-center gap-3 py-1 text-sub font-semibold text-free-fg">
@@ -37,15 +43,15 @@ export function DayList({ slots, day, at, color }: { slots: readonly Slot[]; day
               <span className="text-muted">{fmtTime(s.end)}</span>
             </span>
             <span
-              className={`min-w-0 flex-1 rounded-2xl px-4 py-3 ${on ? "text-on-fill" : ""}`}
-              style={{ background: on ? hue : `color-mix(in oklab, ${hue} var(${color ? "--friend-tint" : "--my-tint"}), var(--surface))` }}
+              className={`min-w-0 flex-1 rounded-2xl px-4 py-3 ${on ? "text-on-fill" : mine ? "my-class" : ""}`}
+              style={style}
             >
               <span className="flex items-baseline justify-between gap-3">
                 <b className="truncate">{s.course}</b>
                 {on && <span className="shrink-0 text-sub font-semibold">{fmtDuration(s.end - t)} left</span>}
               </span>
               {s.courseName && <span className="block truncate text-sub">{s.courseName}</span>}
-              <span className={`block text-sub ${on ? "" : "text-muted"}`}>{roomText(s.room)}</span>
+              <span className={`block text-sub ${on ? "" : mine ? "text-muted dark:text-fg/85" : "text-muted"}`}>{roomText(s.room)}</span>
             </span>
           </li>,
         ];

@@ -10,11 +10,29 @@ export function colorOf(p: { id: string; color: number; isMe?: boolean }): strin
   return PALETTE[i];
 }
 
-// Your own classes, a hue per subject. None is green.
-const SUBJECTS = ["#7cb8ff", "#ffb04d", "#c3a0ff", "#ff8f9f", "#4fd0cf", "#f2cf3f", "#f58fdd", "#d9a77c", "#8f9dff", "#ff8a5c"] as const;
+export interface SubjectColor {
+  /** The class on now, in either theme. Light mode's other cards are a tint of it. */
+  hue: string;
+  /** The other cards in dark mode, where a tint of the hue goes grey or brown. */
+  dark: string;
+}
+
+// Your own classes, a colour per subject. None is green.
+const SUBJECTS: readonly SubjectColor[] = [
+  { hue: "#7cb8ff", dark: "oklch(0.4 0.095 253)" },
+  { hue: "#ffb04d", dark: "oklch(0.43 0.1 58)" },
+  { hue: "#c3a0ff", dark: "oklch(0.4 0.095 300)" },
+  { hue: "#ff8f9f", dark: "oklch(0.4 0.095 10)" },
+  { hue: "#4fd0cf", dark: "oklch(0.4 0.08 196)" },
+  { hue: "#f2cf3f", dark: "oklch(0.44 0.09 90)" },
+  { hue: "#f58fdd", dark: "oklch(0.4 0.095 335)" },
+  { hue: "#d9a77c", dark: "oklch(0.42 0.06 48)" },
+  { hue: "#8f9dff", dark: "oklch(0.4 0.095 277)" },
+  { hue: "#ff8a5c", dark: "oklch(0.42 0.11 33)" },
+];
 
 /** Course code to colour, the same all week. A lab ("OSL") matches its theory ("OS"). */
-export function subjectColors(slots: readonly { course: string }[]): Map<string, string> {
+export function subjectColors(slots: readonly { course: string }[]): Map<string, SubjectColor> {
   const codes = [...new Set(slots.map((s) => s.course))].sort();
   const theory = (c: string) => {
     const base = c.replace(/[\s-]*(\(L\)|LAB|L)$/i, "");
