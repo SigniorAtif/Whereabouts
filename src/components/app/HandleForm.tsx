@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Button, ErrorText, inputClass } from "@/components/ui/Button";
+import { IconShuffle } from "@/components/ui/icons";
 import { cleanTag, randomTag, validateName, validateTag } from "@/lib/handle";
 import { useApp } from "@/lib/store/context";
 import type { Profile } from "@/lib/store/types";
@@ -34,39 +36,37 @@ export function HandleForm({ initial, submitLabel, onDone }: { initial?: Profile
         }
       }}
     >
-      <div className="rounded-2xl border border-line bg-plate px-4 py-5 text-center">
-        <span className="text-[28px] tracking-tight">{name.trim() || "Your name"}</span>
-        <span className="font-mono text-[28px] text-mid">#{shownTag}</span>
-      </div>
-      <div className="flex gap-2">
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={16}
-          placeholder="Name"
-          aria-label="Name"
-          className="min-w-0 flex-1 rounded-xl border border-line-2 bg-ink px-3.5 py-3 text-[15px] outline-none placeholder:text-mid focus:border-dim"
-        />
-        <div className="flex items-center rounded-xl border border-line-2 bg-ink pl-3 focus-within:border-dim">
-          <span className="font-mono text-mid">#</span>
+      <p className="rounded-3xl bg-accent px-5 py-6 text-center text-hero font-extrabold tracking-[-0.02em] break-words text-on-fill">
+        {name.trim() || "Your name"}
+        <span className="font-semibold opacity-70">#{shownTag}</span>
+      </p>
+      <label className="flex flex-col gap-1.5 text-sub font-semibold">
+        Name
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" autoCapitalize="words" enterKeyHint="next" className={`${inputClass} font-normal`} />
+      </label>
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sub font-semibold">
+          Tag
           <input
             value={tag}
             onChange={(e) => setTag(cleanTag(e.target.value).replace(/[^A-Z0-9]/g, "").slice(0, 4))}
-            placeholder="AUTO"
-            aria-label="Tag"
-            className="w-16 bg-transparent px-1.5 py-3 font-mono text-[15px] uppercase outline-none placeholder:text-mid"
+            placeholder="Random"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className={`${inputClass} font-normal`}
           />
-          <button type="button" onClick={() => setTag(randomTag())} className="px-3 text-[12px] text-mid hover:text-hi" aria-label="Random tag">
-            ↻
-          </button>
-        </div>
+        </label>
+        <Button kind="quiet" className="px-4" onClick={() => setTag(randomTag())}>
+          <IconShuffle size={20} /> Shuffle
+        </Button>
       </div>
-      <p className="-mt-2 text-[12px] text-mid">Friends add you with this. The tag is 4 letters or numbers; leave it empty for a random one.</p>
-      {error && <div className="text-[13px] text-[#ff8fa3]">{error}</div>}
-      <button type="submit" disabled={busy || !name.trim()} className="rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-40">
+      <p className="text-sub text-muted">Friends add you with this. The tag is any 4 letters or numbers.</p>
+      <ErrorText>{error}</ErrorText>
+      <Button type="submit" className="min-h-14" disabled={busy || !name.trim()}>
         {busy ? "Saving…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

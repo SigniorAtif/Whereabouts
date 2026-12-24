@@ -80,7 +80,7 @@ export default function GoogleButton({
         });
         gis.accounts.id.renderButton(el, {
           type: "standard",
-          theme: "filled_black",
+          theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "filled_black" : "outline",
           size: "large",
           shape: "pill",
           text: "continue_with",
@@ -96,7 +96,7 @@ export default function GoogleButton({
     };
   }, [clientId]);
 
-  // The page is color-scheme: dark; a light iframe inside it gets an opaque white
+  // When the page is dark, a light iframe inside it gets an opaque white
   // backdrop unless its container is light too.
   return <div ref={host} className="flex min-h-11 w-full justify-center [color-scheme:light]" />;
 }

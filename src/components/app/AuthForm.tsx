@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import GoogleButton from "@/components/app/GoogleButton";
 import { LegalLinks } from "@/components/app/Legal";
 import { Wordmark } from "@/components/app/Shell";
+import { Button, ErrorText } from "@/components/ui/Button";
 import { KIIT_DOMAIN } from "@/lib/kiit";
 import { useApp } from "@/lib/store/context";
 import type { GoogleCredential } from "@/lib/store/types";
@@ -39,40 +40,38 @@ export default function AuthForm() {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-5 pt-6 pb-8">
-      <Link href="/">
+    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <Link href="/" className="inline-flex min-h-11 items-center self-start">
         <Wordmark />
       </Link>
-      <div className="mt-[18vh] flex-1">
-        <h1 className="text-[28px] leading-9 tracking-tight">Sign in with KIIT.</h1>
-        <p className="mt-2 text-[14px] text-dim">
-          Use your Google account ending in <span className="font-mono text-hi">@{KIIT_DOMAIN}</span>. Personal Gmail won&apos;t work.
-        </p>
+      {/* The button sits low, where a thumb is. */}
+      <div className="flex flex-1 flex-col justify-end gap-4 pb-6 md:justify-center">
+        <div>
+          <h1 className="text-hero font-extrabold tracking-[-0.03em]">Sign in with KIIT</h1>
+          <p className="mt-2 text-muted">
+            Use your <b className="text-fg">@{KIIT_DOMAIN}</b> Google account. Personal Gmail won&apos;t work.
+          </p>
+        </div>
         {store.mode === "demo" ? (
           <>
-            <p className="mt-4 rounded-xl border border-line-2 px-3 py-2.5 text-[12.5px] leading-5 text-mid">
-              Demo mode: no server is set up, so this skips Google and keeps your data in this browser, with made-up friends.
+            <p className="rounded-2xl bg-sunken px-4 py-3 text-sub text-muted">
+              Demo mode: this skips Google, keeps your data in this browser, and fills the app with made-up friends.
             </p>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signIn()}
-              className="mt-6 w-full rounded-xl bg-hi py-3 text-[14px] text-ink disabled:opacity-50"
-            >
+            <Button className="min-h-14" disabled={busy} onClick={() => signIn()}>
               {busy ? "Signing you in…" : "Continue"}
-            </button>
+            </Button>
           </>
         ) : GOOGLE_CLIENT_ID ? (
-          <div className={`mt-6 ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          <div className={busy ? "pointer-events-none opacity-50" : ""}>
             <GoogleButton key={attempt} clientId={GOOGLE_CLIENT_ID} onCredential={signIn} onError={setError} />
-            {busy && <div className="mt-3 text-center text-[13px] text-mid">Signing you in…</div>}
+            {busy && <p className="mt-3 text-center text-sub text-muted">Signing you in…</p>}
           </div>
         ) : (
-          <p className="mt-6 text-[13px] text-mid">Sign-in isn&apos;t switched on yet. Check back soon.</p>
+          <p className="text-muted">Sign-in isn&apos;t switched on yet. Check back soon.</p>
         )}
-        {error && <div className="mt-3 text-[13px] text-[#ff8fa3]">{error}</div>}
+        <ErrorText>{error}</ErrorText>
       </div>
-      <LegalLinks className="mt-10" />
+      <LegalLinks className="justify-center" />
     </div>
   );
 }

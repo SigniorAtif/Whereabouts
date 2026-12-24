@@ -7,11 +7,11 @@ export const CONTACT_URL = "https://github.com/SigniorAtif/Whereabouts/issues";
 
 export function LegalLinks({ className = "" }: { className?: string }) {
   return (
-    <div className={`flex gap-4 text-[12px] text-mid ${className}`}>
-      <Link href="/privacy" className="hover:text-hi">
+    <div className={`flex gap-2 text-sub text-muted ${className}`}>
+      <Link href="/privacy" className="grid min-h-11 place-items-center px-3 hover:text-fg">
         Privacy
       </Link>
-      <Link href="/terms" className="hover:text-hi">
+      <Link href="/terms" className="grid min-h-11 place-items-center px-3 hover:text-fg">
         Terms
       </Link>
     </div>
@@ -20,16 +20,16 @@ export function LegalLinks({ className = "" }: { className?: string }) {
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-5 pt-6 pb-16">
-      <Link href="/">
+    <div className="mx-auto w-full max-w-2xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-16">
+      <Link href="/" className="inline-flex min-h-11 items-center">
         <Wordmark />
       </Link>
-      <h1 className="mt-12 text-[30px] leading-10 tracking-tight">{title}</h1>
-      <p className="mt-1 font-mono text-[12px] text-mid">Last updated {LEGAL_UPDATED}</p>
-      <div className="mt-8 flex flex-col gap-5 text-[14.5px] leading-7 text-dim [&_a]:text-hi [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-4 [&_h2]:text-[17px] [&_h2]:text-hi [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-normal [&_strong]:text-hi">
+      <h1 className="mt-8 text-hero font-extrabold tracking-[-0.03em]">{title}</h1>
+      <p className="mt-1 text-sub text-muted">Last updated {LEGAL_UPDATED}</p>
+      <div className="mt-6 flex flex-col gap-4 [&_a]:font-semibold [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-4 [&_h2]:text-title [&_h2]:font-bold [&_li]:mb-2 [&_li]:ml-5 [&_li]:list-disc">
         {children}
       </div>
-      <LegalLinks className="mt-14" />
+      <LegalLinks className="mt-10 -ml-3" />
     </div>
   );
 }
