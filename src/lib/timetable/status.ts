@@ -84,8 +84,8 @@ export function dayRange(people: readonly (readonly Slot[])[], day: number): Win
 }
 
 export const fmtDuration = (min: number) => {
-  if (min < 60) return `${min}m`;
+  if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 };

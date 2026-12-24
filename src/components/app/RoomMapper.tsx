@@ -54,11 +54,11 @@ export default function RoomMapper() {
 
   return (
     <div className="grid min-h-dvh grid-cols-1 gap-4 p-4 lg:grid-cols-[1fr_320px]">
-      <svg viewBox={`${BOUNDS.x0 - PAD} ${BOUNDS.y0 - PAD} ${BOUNDS.w + PAD * 2} ${BOUNDS.h + PAD * 2}`} className="w-full rounded-2xl border border-line bg-ink">
+      <svg viewBox={`${BOUNDS.x0 - PAD} ${BOUNDS.y0 - PAD} ${BOUNDS.w + PAD * 2} ${BOUNDS.h + PAD * 2}`} className="w-full rounded-2xl border border-edge bg-canvas">
         {BLOCKS.map((b) => (
-          <path key={b.id} d={polyPath(b.outline) + " " + b.holes.map(polyPath).join(" ")} fillRule="evenodd" fill="var(--color-plate-2)" stroke="var(--color-line-2)" />
+          <path key={b.id} d={polyPath(b.outline) + " " + b.holes.map(polyPath).join(" ")} fillRule="evenodd" fill="var(--color-sunken)" stroke="var(--color-edge-2)" />
         ))}
-        <path d={polyPath(starPoints(DOME.cx, DOME.cy, DOME.r, DOME.points))} fill="none" stroke="var(--color-line-2)" />
+        <path d={polyPath(starPoints(DOME.cx, DOME.cy, DOME.r, DOME.points))} fill="none" stroke="var(--color-edge-2)" />
         {cells.map((c, i) => {
           const dupe = c.n && dupes.has(c.wing + c.n);
           return (
@@ -70,9 +70,9 @@ export default function RoomMapper() {
                 height={c.h}
                 fill={sel === i ? "var(--color-accent)" : "transparent"}
                 fillOpacity={0.25}
-                stroke={dupe ? "#ff8fa3" : sel === i ? "var(--color-accent)" : c.n ? "var(--color-dim)" : "var(--color-line-2)"}
+                stroke={dupe ? "var(--color-danger)" : sel === i ? "var(--color-accent)" : c.n ? "var(--color-muted)" : "var(--color-edge-2)"}
               />
-              <text x={c.x + 3} y={c.y + 10} fontSize={8} className="font-mono" fill={c.n ? "var(--color-hi)" : "var(--color-mid)"}>
+              <text x={c.x + 3} y={c.y + 10} fontSize={8} fill={c.n ? "var(--color-fg)" : "var(--color-muted)"}>
                 {c.n ? `${c.wing}·${c.n}` : "—"}
               </text>
             </g>
@@ -83,14 +83,14 @@ export default function RoomMapper() {
       <aside className="flex flex-col gap-4 text-[13px]">
         <div>
           <h1 className="text-[18px]">Room mapper</h1>
-          <p className="mt-1 text-mid">
+          <p className="mt-1 text-muted">
             Click a cell, set its wing and two-digit number (the same cell is that room on every floor: A012, A112, A212). Clear the
             number for stairs, toilets and anything that isn&apos;t a room. Then copy the JSON into <code>src/campus/rooms.json</code>.
           </p>
         </div>
         {cur ? (
           <div className="flex gap-2">
-            <select value={cur.wing} onChange={(e) => update({ wing: e.target.value })} className="rounded-lg border border-line-2 bg-ink px-2 py-2">
+            <select value={cur.wing} onChange={(e) => update({ wing: e.target.value })} className="rounded-lg border border-edge-2 bg-canvas px-2 py-2">
               {"ABCDEFGH".split("").map((w) => (
                 <option key={w}>{w}</option>
               ))}
@@ -101,19 +101,19 @@ export default function RoomMapper() {
               onChange={(e) => update({ n: e.target.value.replace(/\D/g, "").slice(0, 2) })}
               onBlur={(e) => e.target.value.length === 1 && update({ n: e.target.value.padStart(2, "0") })}
               placeholder="number"
-              className="w-24 rounded-lg border border-line-2 bg-ink px-3 py-2 font-mono"
+              className="w-24 rounded-lg border border-edge-2 bg-canvas px-3 py-2"
             />
-            <button type="button" onClick={() => update({ n: "" })} className="rounded-lg border border-line-2 px-3 text-mid">
+            <button type="button" onClick={() => update({ n: "" })} className="rounded-lg border border-edge-2 px-3 text-muted">
               Not a room
             </button>
           </div>
         ) : (
-          <div className="text-mid">No cell selected.</div>
+          <div className="text-muted">No cell selected.</div>
         )}
-        {dupes.size > 0 && <div className="text-[#ff8fa3]">Used twice: {[...dupes].join(", ")}</div>}
+        {dupes.size > 0 && <div className="text-danger">Used twice: {[...dupes].join(", ")}</div>}
         <div>
-          <div className="text-mid">In timetables but not on the plan</div>
-          <div className="mt-1 font-mono text-[12px]">{missing.length ? missing.join("  ") : "none"}</div>
+          <div className="text-muted">In timetables but not on the plan</div>
+          <div className="mt-1 text-[12px]">{missing.length ? missing.join("  ") : "none"}</div>
         </div>
         <div className="flex gap-2">
           <button
@@ -123,7 +123,7 @@ export default function RoomMapper() {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}
-            className="rounded-lg bg-hi px-3 py-2 text-ink"
+            className="rounded-lg bg-fg px-3 py-2 text-canvas"
           >
             {copied ? "Copied" : "Copy rooms.json"}
           </button>
@@ -134,7 +134,7 @@ export default function RoomMapper() {
               setCells(ROOMS.map((r, i) => ({ ...r, i })));
               setSel(null);
             }}
-            className="rounded-lg border border-line-2 px-3 py-2 text-mid"
+            className="rounded-lg border border-edge-2 px-3 py-2 text-muted"
           >
             Reset
           </button>

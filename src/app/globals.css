@@ -1,74 +1,264 @@
 @import "tailwindcss";
 
-/* Hairline palette: a dark plate, strokes in four greys, one signal colour for
-   "you". Friends get their own hues (src/lib/colors.ts). */
+/* Read in a corridor at noon, one hand, ten seconds: light by default, dark when
+   the phone is. Colour carries state: green is free, marigold is you, and each
+   friend keeps one hue (src/lib/colors.ts) that is only ever used as a fill. */
+:root {
+  --canvas: #f2f5f2;
+  --surface: #fcfdfc;
+  --sunken: #e5eae6;
+  --raised: #fcfdfc;
+  --edge: #dbe1dc;
+  --edge-2: #b4beb7;
+  --fg: #141c17;
+  --muted: #536058;
+  --accent: #ffc83d;
+  --free: #5fd992;
+  --free-soft: #cff3dc;
+  --free-fg: #0d6135;
+  --danger: #b3261e;
+  --danger-soft: #f9dedb;
+  --shade: rgb(20 28 23 / 0.42);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0f1411;
+    --surface: #181f1b;
+    --sunken: #242c27;
+    --raised: #414c45;
+    --edge: #2a332d;
+    --edge-2: #4a564e;
+    --fg: #edf2ee;
+    --muted: #a3b0a7;
+    --free: #56cf88;
+    --free-soft: #17422a;
+    --free-fg: #8eeab3;
+    --danger: #ff9d94;
+    --danger-soft: #43201d;
+    --shade: rgb(0 0 0 / 0.6);
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-edge: var(--edge);
+  --color-edge-2: var(--edge-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-free: var(--free);
+  --color-free-soft: var(--free-soft);
+  --color-free-fg: var(--free-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme {
-  --color-ink: #0b0c0f;
-  --color-plate: #111217;
-  --color-plate-2: #16181e;
-  --color-line: #22242b;
-  --color-line-2: #30333c;
-  --color-mid: #6b7080;
-  --color-dim: #9ba1ae;
-  --color-hi: #eceef2;
-  --color-accent: #f2d35b;
-  --color-free: #8fe3a8;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Text that sits on a fill (marigold, green, a friend's hue) in either theme. */
+  --color-on-fill: #141c17;
+  --text-cap: 0.8125rem;
+  --text-cap--line-height: 1.125rem;
+  --text-sub: 0.9375rem;
+  --text-sub--line-height: 1.3125rem;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.4375rem;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.6875rem;
+  --text-hero: 1.875rem;
+  --text-hero--line-height: 2.125rem;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
-  background: var(--color-ink);
-  color: var(--color-hi);
-  color-scheme: dark;
+  background: var(--canvas);
+  color: var(--fg);
+  color-scheme: light dark;
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
 }
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-ink);
+  background: var(--accent);
+  color: var(--color-on-fill);
 }
 
 :focus-visible {
-  outline: 1px solid var(--color-accent);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
 }
 
-/* Bottom bar clearance on phones with a home indicator. */
+/* Clears the home indicator. */
 .pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
 }
 
-.hairline-grid {
-  background-image:
-    linear-gradient(var(--color-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-  background-size: 28px 28px;
-  background-position: -1px -1px;
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Bottom sheet on a native <dialog>: focus trap, Escape and Android's back
+   gesture come with it. */
+.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 88dvh;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--surface);
+  color: var(--fg);
+  transform: translateY(100%);
+  transition:
+    transform 0.28s var(--ease-out-quint),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(var(--drag, 0px));
+}
+.sheet[data-dragging] {
+  transition: none;
+}
+.sheet::backdrop {
+  background: var(--shade);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease-out,
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+.sheet[open]::backdrop {
+  opacity: 1;
+}
+.sheet[data-clear]::backdrop {
+  background: transparent;
+}
+.sheet[data-clear] {
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.18);
+}
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+  }
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (min-width: 768px) {
+  .sheet {
+    margin-bottom: 1.5rem;
+    border-radius: 1.5rem;
+  }
+}
+
+/* Loading: the page's own frame is drawn, only its data shimmers, and each value
+   wipes in over its bar when it arrives. */
+.skel {
+  display: inline-block;
+  height: 0.8em;
+  max-width: 100%;
+  border-radius: 0.3em;
+  vertical-align: -0.05em;
+  background: linear-gradient(90deg, var(--sunken) 30%, var(--edge-2) 50%, var(--sunken) 70%) 0 0 / 300% 100%;
+  opacity: 0.8;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.wipe {
+  mask: linear-gradient(90deg, #000 40%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+  animation: wipe 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes wipe {
+  from { mask-position: 100% 0; }
+  to { mask-position: 0 0; }
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 .rise {
-  animation: rise 0.5s var(--ease-out-quint) both;
+  animation: rise 0.25s var(--ease-out-quint) both;
 }
 
 @keyframes ping-soft {
   0% { transform: scale(1); opacity: 0.55; }
-  100% { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* The time slider: a thumb big enough for a thumb. */
+.time-range {
+  appearance: none;
+  width: 100%;
+  height: 3rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.time-range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--fg) var(--pct), var(--sunken) var(--pct));
+}
+.time-range::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--fg) var(--pct), var(--sunken) var(--pct));
+}
+.time-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.75rem;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--fg);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+.time-range::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 4px solid var(--surface);
+  background: var(--fg);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after, ::backdrop {
     animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }
